@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Feira do TCC · Etec de Cotia</title>
+<meta name="description" content="Caixa de vendas ao vivo da feira do TCC da Etec de Cotia: vários celulares e notebooks vendendo ao mesmo tempo, com total atualizado na hora.">
+<meta name="theme-color" content="#990000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icone-192.png">
+<link rel="apple-touch-icon" href="icons/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+/* Fontes guardadas dentro do próprio sistema: funcionam mesmo sem internet */
+@font-face{font-family:Archivo;font-weight:400;font-display:swap;src:url(fonts/archivo-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Archivo;font-weight:600;font-display:swap;src:url(fonts/archivo-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Archivo;font-weight:800;font-display:swap;src:url(fonts/archivo-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:Archivo;font-weight:900;font-display:swap;src:url(fonts/archivo-latin-900-normal.woff2) format("woff2")}
+@font-face{font-family:"Permanent Marker";font-weight:400;font-display:swap;src:url(fonts/permanent-marker-latin-400-normal.woff2) format("woff2")}
+
+/* VOICE: dia de feira de TCC numa Etec: feito à mão pelos alunos, com o bordô da escola
+   IDEA: a barraca da turma — faixa de lona, mural de cortiça com etiquetas de cartolina, prancheta, post-its, lousa
+   PICTURE: o mural de cortiça com etiquetas e fotos polaroid, ao lado da prancheta com a ficha de venda
+   COLOUR+TYPE: bordô Paula Souza #990000, grafite e cinza #828282, papel creme, cortiça e amarelo post-it; Archivo + Permanent Marker
+   LAYOUT: faixa de lona com placar e meta, abas de fichário, mural + prancheta; no celular empilha com barra fixa */
+:root{color-scheme:light dark;--wall:light-dark(#e7e3dc,#181818);--ink:light-dark(#1c1c1c,#eeeeee);--mut:light-dark(#5b5b5b,#a9a9a9);--pap:#fffdf5;--pink:#e9a0a0;--grid:rgba(60,100,150,.15);--bor:#990000;--bor2:#5c0000;--cz:#828282;--gf:#2e2e2e;--post:#ffe36b;--cork:#b98854;--azul:#1d3f8f;--sans:Archivo,"Helvetica Neue",Arial,sans-serif;--mk:"Permanent Marker","Marker Felt","Comic Sans MS",cursive}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--wall);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{margin:0;line-height:1.05}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #f0b400;outline-offset:2px}
+[hidden]{display:none!important}
+.paper{background-color:var(--pap);background-image:linear-gradient(90deg,transparent 46px,var(--pink) 46px 48px,transparent 48px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:100% 100%,22px 22px,22px 22px;color:#1c1c1c;box-shadow:0 1px 2px rgba(0,0,0,.18),0 10px 24px -14px rgba(0,0,0,.45)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border:0;border-radius:3px;background:var(--bor);color:#fff;font-weight:800;text-decoration:none;box-shadow:0 3px 0 var(--bor2);text-align:center}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--bor2)}
+.btn.cinza{background:var(--gf);box-shadow:0 3px 0 #000}
+.ghost{min-height:40px;padding:0 12px;border:1.5px solid #bdbdbd;border-radius:3px;background:#fff;color:#1c1c1c;font-weight:700;font-size:15px}
+.warn{background:var(--bor)!important;color:#fff!important;border-color:var(--bor)!important}
+.fl{display:block;font-size:13px;font-weight:800;color:#444;margin-bottom:4px}
+.lin{width:100%;min-height:44px;border:0;border-bottom:2px solid #2b2b2b;background:transparent;font-family:var(--mk);font-size:21px;padding:0 2px;color:var(--azul);border-radius:0}
+.lin::placeholder{color:#a9a9a9;font-size:17px}.lin:focus{outline:none;border-bottom-color:var(--bor);background:rgba(153,0,0,.04)}
+select.lin{font-family:var(--sans);font-size:16px;font-weight:700;color:#1c1c1c}
+.note{font-size:13px;color:#555;margin:0}
+.ttl{font-family:var(--sans);font-weight:900;font-size:23px;text-transform:uppercase;letter-spacing:-.5px;color:var(--bor)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="sem-sessao">
+
+<style>
+.lona{position:relative;margin:calc(12px + env(safe-area-inset-top)) max(2vw,8px) 0;background:var(--bor);background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 30% 0,rgba(255,255,255,.12),transparent 60%);color:#fff;border-radius:2px;box-shadow:0 14px 26px -16px rgba(0,0,0,.6);border-bottom:10px solid var(--cz)}
+.ilh{position:absolute;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle,#3a1010 0 3px,#dcdcdc 3.5px 6px,#8d8d8d 6.5px 7px,transparent 7.5px)}
+.ilh.a{top:8px;left:8px}.ilh.b{top:8px;right:8px}.ilh.c{bottom:8px;left:8px}.ilh.d{bottom:8px;right:8px}
+.lw{max-width:1240px;margin:auto;padding:24px max(4vw,26px) 22px;display:flex;justify-content:space-between;align-items:center;gap:18px 24px;flex-wrap:wrap}
+.esc{display:inline-block;font-weight:800;font-size:14px;background:#fff;color:var(--bor);padding:3px 10px;border-radius:2px}
+.lona h1{font-weight:900;font-size:clamp(38px,7vw,64px);letter-spacing:-1.5px;margin-top:10px;text-transform:uppercase;text-wrap:balance}
+.lona p{margin:4px 0 0;font-family:var(--mk);font-size:22px;color:#ffd9d9;transform:rotate(-1deg);transform-origin:left}
+.placa{background:var(--pap);color:#1c1c1c;padding:12px 20px;border-radius:2px;transform:rotate(1.5deg);box-shadow:0 8px 18px -8px rgba(0,0,0,.6);text-align:center;position:relative;min-width:240px}
+.placa::before{content:"";position:absolute;top:-11px;left:50%;width:84px;height:22px;transform:translateX(-50%) rotate(-3deg);background:rgba(226,208,160,.9)}
+.placa>span{display:block;font-weight:800;font-size:14px;color:#555}
+.placa b{display:block;font-family:var(--mk);font-weight:400;font-size:clamp(34px,5vw,44px);line-height:1.1;color:var(--bor);white-space:nowrap}
+.placa small{display:block;font-size:13px;color:#555}
+.placa b.bump{animation:bump .5s}
+@keyframes bump{30%{transform:scale(1.15) rotate(-2deg)}}
+.meta{max-width:1240px;margin:-4px auto 0;padding:0 max(4vw,26px) 20px}
+.meta .ml{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:14px;margin-bottom:6px}
+.meta .ml b{font-family:var(--mk);font-weight:400;font-size:18px}
+.mtr{height:18px;background:rgba(0,0,0,.28);border-radius:99px;overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,.35)}
+.mtr i{display:block;height:100%;width:0;border-radius:99px;background:repeating-linear-gradient(-45deg,#fff 0 10px,#ffd9d9 10px 20px);transition:width .8s cubic-bezier(.2,.9,.3,1)}
+.meta.ok .mtr i{background:repeating-linear-gradient(-45deg,#ffe36b 0 10px,#fff1a8 10px 20px)}
+.fich{max-width:1240px;margin:22px auto 0;padding:0 max(4vw,16px);display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap;border-bottom:4px solid var(--gf)}
+.fich a{font-weight:800;text-decoration:none;padding:11px 18px 9px;border-radius:8px 8px 0 0;background:light-dark(#d3cec6,#3a3a3a);color:light-dark(#3a3a3a,#ddd);position:relative;top:4px}
+.fich a.cur{background:var(--gf);color:#fff}
+.fich a[href="#vender"].cur{background:var(--bor)}
+.fich .st{margin:0 0 9px auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);font-weight:600}
+.st .dot{width:9px;height:9px;border-radius:50%;background:#1f9d55;flex:none}.st.off .dot{background:#d9a400}
+body.papel-vendedor .so-gestor{display:none!important}
+body.sem-sessao .fich,body.sem-sessao main,body.sem-sessao .avisos,body.sem-sessao footer{display:none!important}
+body:not(.sem-sessao) #login{display:none}
+.st.env .dot{background:#2f80ed;animation:pisca 1s infinite}.st.off .dot{background:#d9a400}.st.err .dot{background:#c0392b}
+@keyframes pisca{50%{opacity:.3}}
+.st b{color:var(--ink)}
+#login{max-width:560px;margin:34px auto 60px;padding:0 16px}
+#login .paper{padding:26px 22px 24px 62px;display:grid;gap:16px}
+#login h2{font-family:var(--mk);font-weight:400;font-size:34px;color:var(--bor);line-height:1.05}
+.erro{color:var(--bor);font-weight:700;margin:0;min-height:1.4em}
+.avisos{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.aviso{margin-top:16px;background:var(--post);color:#3a2a00;padding:12px 16px;font-weight:600;transform:rotate(-.4deg);box-shadow:0 6px 14px -8px rgba(0,0,0,.5);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.aviso .btn{min-height:40px;font-size:15px}
+main{max-width:1240px;margin:auto;padding:24px max(4vw,16px) 40px}
+@media(max-width:640px){.lona h1{font-size:40px}.placa{width:100%;transform:rotate(.8deg)}.fich a{padding:9px 11px 7px;font-size:15px}.fich .st{width:100%;margin:6px 0 8px}.fich .lg{display:none}}
+@media(min-width:641px){.fich .sm{display:none}}
+</style>
+<header class="lona">
+  <span class="ilh a"></span><span class="ilh b"></span><span class="ilh c"></span><span class="ilh d"></span>
+  <div class="lw">
+    <div><span class="esc">Etec de Cotia · Centro Paula Souza</span><h1 id="evT">Feira do TCC</h1><p id="evS">Caixa das vendas</p></div>
+    <div class="placa"><span id="plTit">Arrecadado na feira</span><b id="hTotal">R$ 0,00</b><small id="hSub">0 vendas</small></div>
+  </div>
+  <div class="meta" id="metaBox" hidden><div class="ml"><span id="metaTxt">Meta da feira</span><b id="metaPct">0%</b></div><div class="mtr"><i id="metaBar"></i></div></div>
+</header>
+<nav class="fich"><a href="#vender">Caixa</a><a href="#cadastros" class="so-gestor"><span class="lg">Produtos e turmas</span><span class="sm">Cadastros</span></a><a href="#relatorio">Relatório</a><a href="#ajustes">Ajustes</a><span class="st" id="st"><span class="dot"></span><span id="stTxt">Conectando…</span></span></nav>
+<div class="avisos" id="avisos"></div>
+<section id="login">
+  <form class="paper" id="fLogin" autocomplete="off">
+    <h2>Entrar no caixa</h2>
+    <p class="note" style="font-size:15px">Use o código que a organização da feira passou. Vendedores e gestores usam códigos diferentes.</p>
+    <div><label class="fl" for="lgCod">Código da feira</label><input id="lgCod" class="lin" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="código"></div>
+    <div><label class="fl" for="lgCx">Nome deste caixa</label><input id="lgCx" class="lin" maxlength="30" placeholder="Caixa 2 – Beto"></div>
+    <p class="erro" id="lgErro"></p>
+    <button class="big" type="submit" id="lgBtn">Entrar</button>
+    <p class="note">Precisa de internet só para entrar. Depois, se a internet cair, as vendas ficam guardadas no aparelho e sobem sozinhas quando ela voltar.</p>
+  </form>
+</section>
+
+<main>
+<style>
+.pdv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:26px;align-items:start}
+.mural{background-color:var(--cork);background-image:radial-gradient(circle at 30% 40%,rgba(80,45,15,.45) 0 1px,transparent 1.6px),radial-gradient(circle at 70% 70%,rgba(255,235,200,.35) 0 1px,transparent 1.5px),radial-gradient(circle at 50% 20%,rgba(70,40,10,.3) 0 1.5px,transparent 2px),radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.14),transparent 60%);background-size:7px 9px,11px 7px,17px 13px,100% 100%;border:12px solid #7a4b25;border-radius:4px;box-shadow:inset 0 0 18px rgba(0,0,0,.35),0 12px 24px -14px rgba(0,0,0,.6);padding:18px 18px 28px;min-height:440px}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.mh h2{font-family:var(--mk);font-weight:400;font-size:30px;color:#fff;text-shadow:0 2px 0 rgba(60,30,5,.6);transform:rotate(-1deg)}
+.mh input{max-width:240px;width:100%;min-height:44px;border:0;border-radius:2px;padding:0 12px;font-size:16px;background:var(--pap);color:#1c1c1c;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.cats button{min-height:40px;padding:0 14px;border:0;border-radius:2px;background:rgba(255,253,245,.92);color:#1c1c1c;font-weight:800;font-size:15px;box-shadow:0 3px 6px -2px rgba(0,0,0,.4)}
+.cats button.sel{background:var(--bor);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:28px 18px;align-items:start}
+.tag{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:156px;padding:20px 14px 14px;border:0;border-radius:2px;background:var(--tb);color:#1c1c1c;text-align:left;transform:rotate(var(--r));box-shadow:0 2px 3px rgba(0,0,0,.25),0 12px 16px -10px rgba(0,0,0,.5);transition:transform .15s}
+.tag::before{content:"";position:absolute;top:-10px;left:50%;width:72px;height:22px;transform:translateX(-50%) rotate(calc(var(--r)*-2.5));background:rgba(228,212,165,.9);clip-path:polygon(0 8%,6% 0,12% 10%,20% 2%,30% 9%,42% 1%,55% 9%,68% 2%,80% 10%,90% 1%,100% 8%,100% 92%,92% 100%,82% 91%,70% 99%,58% 90%,45% 100%,32% 91%,20% 99%,9% 90%,0 98%);z-index:2}
+.tag:hover{transform:rotate(0) scale(1.03)}
+.tag.on{outline:3px solid var(--bor);outline-offset:3px}
+.tag.pop{animation:pop .32s}
+@keyframes pop{40%{transform:rotate(0) scale(.93)}75%{transform:rotate(0) scale(1.05)}}
+.tag:disabled{opacity:.6;cursor:not-allowed;filter:grayscale(.7)}
+.tag .foto{display:block;width:100%;aspect-ratio:1;background:#fff;padding:6px 6px 0;margin:-6px 0 4px;box-shadow:0 1px 3px rgba(0,0,0,.3);transform:rotate(calc(var(--r)*-1.2))}
+.tag .foto img{display:block;width:100%;height:100%;object-fit:cover}
+.tag .nm{font-family:var(--mk);font-size:20px;line-height:1.15;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto;max-width:100%}
+.tag .foto+.nm{padding-right:0}
+.tag .stq{font-size:13px;font-weight:700;color:#555}
+.tag .pr{margin-top:auto;font-family:var(--mk);font-size:27px;color:var(--bor);white-space:nowrap;padding:0 10px;border:2.5px solid var(--bor);border-radius:50% 46% 52% 44%/58% 50% 52% 44%;transform:rotate(-3deg)}
+.tag .esg{position:absolute;left:8px;right:8px;top:42%;font-weight:900;color:var(--bor);border:3px solid var(--bor);text-align:center;transform:rotate(-12deg);background:rgba(255,253,245,.85);font-size:18px;z-index:3}
+.qty{position:absolute;top:-12px;right:-10px;width:40px;height:40px;border-radius:50%;background:var(--bor);color:#fff;font-weight:900;font-size:17px;line-height:40px;text-align:center;box-shadow:0 2px 0 var(--bor2),0 0 0 3px var(--pap);z-index:3;transform:rotate(8deg)}
+.vazio{grid-column:1/-1;justify-self:center;max-width:380px;background:var(--post);color:#3a2a00;padding:24px 22px;transform:rotate(-1.5deg);box-shadow:0 12px 20px -12px rgba(0,0,0,.6);text-align:center}
+.vazio b{font-family:var(--mk);font-weight:400;font-size:26px;display:block;line-height:1.1}.vazio p{margin:8px 0 16px}
+.pran{position:sticky;top:12px;background:#6b4426;background-image:linear-gradient(135deg,rgba(255,255,255,.08),transparent 40%);border-radius:12px;padding:30px 12px 14px;box-shadow:0 16px 28px -16px rgba(0,0,0,.7)}
+.clip{position:absolute;top:-12px;left:50%;transform:translateX(-50%);width:150px;height:44px;border-radius:8px 8px 14px 14px;background:linear-gradient(#f2f2f2,#a9a9a9 55%,#7d7d7d);box-shadow:0 4px 6px rgba(0,0,0,.4);z-index:2}
+.clip::after{content:"";position:absolute;top:9px;left:50%;transform:translateX(-50%);width:46px;height:12px;border-radius:6px;background:#6b4426;box-shadow:inset 0 2px 3px rgba(0,0,0,.5)}
+.folha{padding:26px 18px 18px 58px;display:grid;gap:14px}
+.fh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.fh h2{font-weight:900;font-size:23px;text-transform:uppercase;letter-spacing:-.5px;color:var(--bor)}
+.fh small{display:block;font-size:13px;color:#555;font-weight:600;text-transform:none;letter-spacing:0;margin-top:3px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;max-height:210px;overflow-y:auto;padding:2px}
+.chips button{min-height:40px;padding:0 12px;border:2px solid #2b2b2b;border-radius:999px;background:#fff;color:#1c1c1c;font-weight:800;font-size:15px}
+.chips button.sel{background:var(--bor);border-color:var(--bor);color:#fff;transform:rotate(-2deg)}
+.chips .fora{border-style:dashed}.chips .fora.sel{background:var(--gf);border-color:var(--gf);border-style:solid}
+.chips .none{font-size:14px;color:#555}.chips .none a{color:var(--bor);font-weight:700}
+#tbusca{min-height:38px;font-size:18px;margin-bottom:6px}
+.itens{display:grid;gap:6px}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.ln{font-family:var(--mk);font-size:19px;line-height:1.15;color:var(--azul)}.ln small{display:block;font-family:var(--sans);color:#666;font-size:12px}
+.qc{display:flex;align-items:center;border:2px solid #2b2b2b;border-radius:3px;background:#fff}.qc b{min-width:28px;text-align:center}
+.qc button{width:38px;height:38px;border:0;background:transparent;font-weight:900;font-size:19px;line-height:1;color:#1c1c1c}
+.sub{font-weight:800;white-space:nowrap;min-width:70px;text-align:right}
+.emptyc{color:#777;margin:0;font-family:var(--mk);font-size:18px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg button{min-height:48px;border:2px solid #2b2b2b;border-radius:3px;background:#fff;color:#1c1c1c;font-weight:800}
+.seg button.sel{background:var(--gf);border-color:var(--gf);color:#fff}
+.pixbox{display:grid;grid-template-columns:108px minmax(0,1fr);gap:12px;align-items:center;margin-top:10px;padding:10px;border:2px dashed #2b2b2b;background:#fff}
+.pixbox .qr{width:108px;height:108px;padding:0;border:0;background:#fff;cursor:zoom-in}
+.pixbox .qr svg{display:block;width:100%;height:100%}
+.pixbox p{margin:0 0 8px;font-size:14px;line-height:1.3}
+.pixbox .row{display:flex;gap:6px;flex-wrap:wrap}
+.pixcfg{margin-top:10px;font-size:14px;color:#555}.pixcfg a{color:var(--bor);font-weight:700}
+.notas{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.notas button{min-height:38px;padding:0 10px;border:1.5px solid #4a7a4a;border-radius:3px;background:#eef7ea;color:#1f4d1f;font-weight:800;font-size:14px}
+.troco{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;font-weight:700}.troco b{white-space:nowrap;font-family:var(--mk);font-weight:400;font-size:24px;color:var(--bor)}
+.tot{display:flex;justify-content:space-between;align-items:baseline;border-top:3px double #2b2b2b;padding-top:10px}
+.tot span{font-weight:900;text-transform:uppercase;font-size:15px}.tot b{font-family:var(--mk);font-weight:400;font-size:44px;line-height:1;color:var(--bor);white-space:nowrap}
+.big{width:100%;min-height:60px;border:0;border-radius:3px;background:var(--bor);color:#fff;font-weight:900;font-size:20px;text-transform:uppercase;box-shadow:0 4px 0 var(--bor2)}
+.big:active{transform:translateY(3px);box-shadow:0 1px 0 var(--bor2)}
+.big:disabled{background:#cfcfcf;color:#777;box-shadow:0 4px 0 #a8a8a8;cursor:not-allowed}
+.hint{margin:-4px 0 0;font-size:14px;color:#555;text-align:center;min-height:1.4em}
+.mbar{display:none}
+@media(max-width:920px){.pdv{grid-template-columns:minmax(0,1fr)}.pran{position:relative;top:0}main{padding-bottom:110px}
+ .mbar{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;justify-content:space-between;align-items:center;min-height:58px;padding:0 18px;border:0;border-radius:6px;background:var(--bor);color:#fff;font-weight:800;box-shadow:0 4px 0 var(--bor2),0 10px 24px -8px rgba(0,0,0,.6)}
+ .mbar b{font-family:var(--mk);font-weight:400;font-size:24px}}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 14px}.tag{min-height:140px}.tag .nm{font-size:17px}.tag .pr{font-size:22px;padding:0 7px}.mh input{max-width:none}.mural{border-width:8px;padding:14px 12px 22px}.folha{padding-left:52px;padding-right:14px}.pixbox{grid-template-columns:90px minmax(0,1fr)}.pixbox .qr{width:90px;height:90px}}
+</style>
+<section id="v-vender" class="view">
+  <div class="pdv">
+    <div class="mural">
+      <div class="mh"><h2>Toque no produto</h2><input id="busca" type="search" placeholder="Buscar produto" aria-label="Buscar produto"></div>
+      <div class="cats" id="cats" hidden></div>
+      <div id="grid" class="grid"></div>
+    </div>
+    <aside class="pran" id="rec">
+      <span class="clip" aria-hidden="true"></span>
+      <div class="folha paper">
+        <div class="fh"><h2>Ficha de venda<small id="fdata"></small></h2><button id="limpar" class="ghost" type="button">Limpar</button></div>
+        <div><label class="fl" for="cliente">Nome do comprador</label><input id="cliente" class="lin" autocomplete="off" autocapitalize="words" placeholder="escreva o nome"></div>
+        <div><span class="fl">Turma</span><input id="tbusca" class="lin" type="search" placeholder="filtrar turma" aria-label="Filtrar turma" hidden><div id="turmas" class="chips"></div></div>
+        <div><span class="fl">Itens</span><div id="itens" class="itens"></div></div>
+        <div><span class="fl">Pagamento</span><div class="seg" id="pag"><button type="button" data-p="Pix">Pix</button><button type="button" data-p="Dinheiro">Dinheiro</button><button type="button" data-p="Cartão">Cartão</button></div>
+          <div id="pixBox" hidden></div>
+          <div id="trocoBox" hidden><label class="fl" for="recebido" style="margin-top:12px">Valor recebido</label><input id="recebido" class="lin" inputmode="decimal" placeholder="0,00"><div class="notas" id="notas"></div><div class="troco"><span>Troco</span><b id="troco">—</b></div></div></div>
+        <div><label class="fl" for="obs">Observação (opcional)</label><input id="obs" class="lin" autocomplete="off" placeholder="mãe do Pedro, professor…"></div>
+        <div class="tot"><span>Total</span><b id="total">R$ 0,00</b></div>
+        <button id="fin" class="big" type="button" disabled>Registrar venda</button>
+        <p id="hint" class="hint"></p>
+      </div>
+    </aside>
+  </div>
+  <button id="mbar" class="mbar" type="button"><span id="mbTxt">Nenhum item</span><b id="mbTot">R$ 0,00</b></button>
+</section>
+
+<style>
+.cad{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
+.cad .paper,.aj .paper{padding:22px 20px 22px 62px;display:grid;gap:14px;align-content:start}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fotoin{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.fotoin .prev{width:84px;height:84px;background:#fff;padding:5px;box-shadow:0 1px 4px rgba(0,0,0,.3);transform:rotate(-2deg);display:grid;place-items:center;color:#999;font-size:12px;text-align:center}
+.fotoin .prev img{width:100%;height:100%;object-fit:cover;display:block}
+.filebtn{position:relative;overflow:hidden}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.plist{display:grid;border-top:2px solid #2b2b2b}
+.prow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px dashed #9a9a9a}
+.prow.off{opacity:.5}
+.prow .th{width:52px;height:52px;background:#fff;padding:3px;box-shadow:0 1px 3px rgba(0,0,0,.3);display:grid;place-items:center;font-family:var(--mk);color:var(--bor);font-size:20px}
+.prow .th img{width:100%;height:100%;object-fit:cover;display:block}
+.pinfo b{display:block;font-family:var(--mk);font-weight:400;font-size:20px;line-height:1.15;color:var(--azul)}.pinfo small{color:#555;font-size:13px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.side{display:grid;gap:28px}
+.posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:16px 12px;padding-top:4px}
+.pt{position:relative;background:var(--post);color:#3a2a00;padding:14px 10px 10px;min-height:84px;box-shadow:0 8px 12px -8px rgba(0,0,0,.55);transform:rotate(var(--r))}
+.pt:nth-child(3n+2){background:#ffc7d6}.pt:nth-child(3n){background:#c9ecff}
+.pt b{display:block;font-family:var(--mk);font-weight:400;font-size:20px;line-height:1.1;padding-right:22px;overflow-wrap:anywhere}.pt small{font-size:12px;font-weight:600}
+.pt button{position:absolute;top:2px;right:2px;min-width:34px;height:34px;border:0;background:transparent;font-weight:900;font-size:16px;color:#3a2a00}
+.pt.fx{background:#fff;border:2px dashed #888}
+@media(max-width:860px){.cad{grid-template-columns:minmax(0,1fr)}.prow{grid-template-columns:52px minmax(0,1fr)}.acts{grid-column:1/-1;justify-content:flex-start}.cad .paper,.aj .paper{padding-left:56px;padding-right:16px}}
+</style>
+<section id="v-cadastros" class="view" hidden>
+  <div class="cad">
+    <form id="pform" class="paper" autocomplete="off">
+      <h2 class="ttl" id="ptit">Cadastrar produto</h2>
+      <div><label class="fl" for="pnome">Nome do produto</label><input id="pnome" class="lin" required placeholder="ex.: brigadeiro de colher"></div>
+      <div class="row2"><div><label class="fl" for="ppreco">Preço (R$)</label><input id="ppreco" class="lin" inputmode="decimal" required placeholder="5,00"></div><div><label class="fl" for="pest">Estoque</label><input id="pest" class="lin" inputmode="numeric" placeholder="opcional"></div></div>
+      <div><label class="fl" for="pcat">Categoria</label><input id="pcat" class="lin" list="catlist" placeholder="doces, salgados, bebidas…"><datalist id="catlist"></datalist></div>
+      <div><span class="fl">Foto (opcional)</span><div class="fotoin"><span class="prev" id="pprev">sem foto</span><span class="btn cinza filebtn">Escolher foto<input id="pfoto" type="file" accept="image/*" aria-label="Escolher foto"></span><button class="ghost" type="button" id="pfotoRm" hidden>Tirar foto</button></div></div>
+      <p class="note">Com estoque preenchido, todos os caixas mostram quantos restam e marcam “esgotado” quando acabar.</p>
+      <div class="row2"><button class="btn" type="submit" id="psave">Cadastrar</button><button class="ghost" type="button" id="pcancel" hidden>Cancelar edição</button></div>
+      <div id="plist" class="plist"></div>
+    </form>
+    <div class="side">
+      <form id="tform" class="paper" autocomplete="off">
+        <h2 class="ttl">Turmas</h2>
+        <div><label class="fl" for="tnome">Adicionar turmas</label><input id="tnome" class="lin" placeholder="1º DS, 2º DS, 3º ADM"></div>
+        <p class="note">Separe por vírgula para colar várias de uma vez. <b>De fora</b> já vem pronto, para familiares, professores e visitantes.</p>
+        <button class="btn" type="submit">Adicionar turmas</button>
+        <div id="tlist" class="posts"></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<style>
+.escopo{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;align-items:center}
+.escopo span{font-weight:700;color:var(--mut);margin-right:4px}
+.escopo button:not(.btn){min-height:42px;padding:0 16px;border:2px solid var(--ink);border-radius:999px;background:transparent;font-weight:800}
+.escopo button:not(.btn).sel{background:var(--ink);color:var(--wall)}
+.escopo .btn{margin-left:auto}
+.lousa{position:relative;background:#2b302d;background-image:radial-gradient(ellipse at 20% 30%,rgba(255,255,255,.07),transparent 45%),radial-gradient(ellipse at 80% 70%,rgba(255,255,255,.05),transparent 50%);border:14px solid #8a5a32;border-bottom-width:22px;border-radius:4px;box-shadow:inset 0 0 30px rgba(0,0,0,.5),0 14px 26px -14px rgba(0,0,0,.7);padding:22px 26px 26px;color:#f3f0e6;margin-bottom:30px}
+.lousa::after{content:"";position:absolute;bottom:-17px;left:12%;width:44px;height:9px;border-radius:3px;background:#f6f3ea;box-shadow:70px 1px 0 -1px #f7c8c8,140px 0 0 0 #f6f3ea}
+.lousa h2{font-family:var(--mk);font-weight:400;font-size:26px;opacity:.92;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi span{display:block;font-size:14px;font-weight:600;opacity:.75}
+.kpi b{display:block;font-family:var(--mk);font-weight:400;font-size:clamp(28px,3.6vw,44px);line-height:1.1;white-space:nowrap;text-shadow:0 0 2px rgba(255,255,255,.35)}
+.kpi:first-child b{color:#ffb3b3}
+.horas{margin-top:22px;border-top:2px dashed rgba(255,255,255,.25);padding-top:14px}
+.horas h3{font-family:var(--mk);font-weight:400;font-size:20px;opacity:.85;margin-bottom:10px}
+.hb{display:flex;align-items:flex-end;gap:8px;height:150px}
+.hb div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px;font-size:13px}
+.hb i{display:block;width:100%;max-width:46px;min-height:2px;background:rgba(246,243,234,.88);border-radius:2px 2px 0 0;box-shadow:0 0 3px rgba(255,255,255,.4);transition:height .6s}
+.hb span{opacity:.75;white-space:nowrap}.hb em{font-style:normal;font-family:var(--mk);font-size:15px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-bottom:30px}
+.cols .paper{padding:18px 16px 18px 58px;display:grid;gap:10px;align-content:start}
+.cols h3{font-weight:900;text-transform:uppercase;font-size:18px;color:var(--bor)}
+.bar{display:grid;gap:3px}.bar .bl{display:flex;justify-content:space-between;gap:8px;font-size:15px}.bar .bl b{white-space:nowrap}
+.bar .tr{height:12px;background:rgba(0,0,0,.06)}.bar .fl2{height:100%;background:repeating-linear-gradient(-45deg,var(--bor) 0 3px,#c23a3a 3px 6px)}
+.bar.g .fl2{background:repeating-linear-gradient(-45deg,#4a4a4a 0 3px,#7d7d7d 3px 6px)}
+.podio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:6px;margin:6px 0 4px}
+.pd{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.pd .md{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#3a2a00;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
+.pd b{font-family:var(--mk);font-weight:400;font-size:17px;line-height:1.1;overflow-wrap:anywhere}
+.pd small{font-size:12px;color:#555;white-space:nowrap}
+.pd .bl3{width:100%;background:var(--bor);color:#fff;font-weight:900;font-size:22px;display:grid;place-items:center;border-radius:2px 2px 0 0}
+.pd.p1 .md{background:#f2c94c}.pd.p2 .md{background:#d6d6d6}.pd.p3 .md{background:#d9955a}
+.pd.p1 .bl3{height:78px}.pd.p2 .bl3{height:56px;background:#6e6e6e}.pd.p3 .bl3{height:40px;background:#8f8f8f}
+.chamada{padding:20px 18px 18px 62px}
+.lh{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:12px}.lh .ttl{margin-right:auto}
+.lh input,.lh select{width:200px;min-height:42px;border:2px solid #2b2b2b;border-radius:3px;background:#fff;color:#1c1c1c;padding:0 10px;font-size:16px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 8px;text-align:left;border-bottom:1px solid rgba(60,100,150,.35);vertical-align:top}
+th{font-size:13px;color:#444;font-weight:800;border-bottom:2px solid #2b2b2b}
+td.cl b{font-family:var(--mk);font-weight:400;font-size:19px;color:var(--azul)}td small{display:block;color:#666;font-size:13px}
+td.n{text-align:right;font-weight:800;white-space:nowrap}td.h{white-space:nowrap;color:#555}
+tr.canc td{opacity:.45;text-decoration:line-through}tr.canc td:last-child{text-decoration:none;opacity:1}
+.tg{display:inline-block;padding:1px 9px;border-radius:999px;font-weight:800;font-size:13px;background:var(--bor);color:#fff;white-space:nowrap}
+.tg.f{background:#fff;color:#1c1c1c;border:1.5px dashed #555}
+.cx{font-size:12px;font-weight:700;color:#666;white-space:nowrap}
+.mais{margin-top:12px;text-align:center}
+@media(max-width:920px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.lh input,.lh select{width:100%}td.n{text-align:start}.chamada{padding-left:54px;padding-right:12px}.lousa{padding:18px 16px 20px;border-width:10px 10px 18px}.hb{gap:4px;height:120px}.hb em{font-size:13px}.escopo .btn{margin-left:0;width:100%}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid rgba(60,100,150,.35)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:#666;font-size:13px;font-weight:700;text-decoration:none}.stack td:empty{display:none}}
+</style>
+<section id="v-relatorio" class="view" hidden>
+  <div class="escopo" id="escopo"></div>
+  <div class="lousa">
+    <h2 id="lousaT">Resumo do dia</h2>
+    <div class="kpis">
+      <div class="kpi"><span>Arrecadado</span><b id="kTot">R$ 0,00</b></div>
+      <div class="kpi"><span>Vendas</span><b id="kN">0</b></div>
+      <div class="kpi"><span>Itens vendidos</span><b id="kI">0</b></div>
+      <div class="kpi"><span>Ticket médio</span><b id="kM">R$ 0,00</b></div>
+    </div>
+    <div class="horas"><h3>Vendas por hora</h3><div class="hb" id="hb"></div></div>
+  </div>
+  <div class="cols">
+    <div class="paper"><h3>Turmas que mais compraram</h3><div id="cT"></div></div>
+    <div class="paper"><h3>Mais vendidos</h3><div id="cP"></div></div>
+    <div class="paper"><h3>Por pagamento</h3><div id="cG"></div><div id="cXwrap" hidden><h3 style="margin-top:14px">Por caixa</h3><div id="cX"></div></div></div>
+  </div>
+  <div class="paper chamada">
+    <div class="lh">
+      <h2 class="ttl">Lista de vendas</h2>
+      <input id="fq" type="search" placeholder="Buscar nome ou produto" aria-label="Buscar venda">
+      <select id="ft" aria-label="Filtrar turma"><option value="">Todas as turmas</option></select>
+    </div>
+    <table class="stack"><thead><tr><th>Nº</th><th>Hora</th><th>Comprador</th><th>Turma</th><th>Itens</th><th>Pagamento</th><th>Total</th><th></th></tr></thead><tbody id="tb"></tbody></table>
+    <div class="mais" id="maisBox" hidden><button class="ghost" type="button" id="maisBtn">Mostrar mais</button></div>
+  </div>
+</section>
+
+<style>
+.aj{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;align-items:start}
+.aj .wide{grid-column:1/-1}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.passos{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
+.cxl{display:grid;gap:8px}
+.cxr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed #9a9a9a}
+.cxr b{font-family:var(--mk);font-weight:400;font-size:20px;color:var(--azul)}.cxr small{display:block;color:#555;font-size:13px}
+.sw{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px;cursor:pointer}
+.sw input{width:22px;height:22px;accent-color:var(--bor)}
+.perigo{border:2px dashed var(--bor)!important}
+.pixprev{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.pixprev .qr{width:120px;height:120px;background:#fff}.pixprev .qr svg{width:100%;height:100%;display:block}
+@media(max-width:860px){.aj{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="v-ajustes" class="view" hidden>
+  <div class="aj">
+    <form class="paper" id="fAparelho" autocomplete="off">
+      <h2 class="ttl">Este aparelho</h2>
+      <p class="note" id="quem"></p>
+      <div><label class="fl" for="cxNome">Nome deste caixa</label><input id="cxNome" class="lin" maxlength="30" placeholder="Caixa 1 – Ana"></div>
+      <label class="sw"><input type="checkbox" id="som"> Som de caixa registradora a cada venda</label>
+      <div class="btns"><button class="btn" type="submit">Salvar</button><button class="ghost" type="button" id="bSair">Sair deste caixa</button></div>
+    </form>
+    <div class="paper">
+      <h2 class="ttl">Conexão</h2>
+      <p id="conInfo" style="margin:0"></p>
+      <div class="btns"><button class="btn cinza" type="button" id="bSync">Atualizar agora</button></div>
+      <p class="note">As vendas sobem para a internet na hora. Se a conexão cair, ficam guardadas neste aparelho e sobem sozinhas quando voltar. Não feche a aba nem limpe o navegador enquanto houver vendas esperando.</p>
+    </div>
+    <form class="paper so-gestor" id="fFeira" autocomplete="off">
+      <h2 class="ttl">A feira</h2>
+      <div><label class="fl" for="etit">Título na faixa</label><input id="etit" class="lin" maxlength="40" placeholder="Feira do TCC"></div>
+      <div><label class="fl" for="esub">Frase embaixo</label><input id="esub" class="lin" maxlength="70" placeholder="Caixa das vendas"></div>
+      <div><label class="fl" for="emeta">Meta de arrecadação (R$)</label><input id="emeta" class="lin" inputmode="decimal" placeholder="opcional, ex.: 800"></div>
+      <button class="btn" type="submit">Salvar para todos</button>
+    </form>
+    <form class="paper so-gestor" id="fPix" autocomplete="off">
+      <h2 class="ttl">Pix da barraca</h2>
+      <p class="note">Com a chave preenchida, todos os caixas mostram um QR Code com o valor da compra para o cliente pagar na hora.</p>
+      <div class="row2"><div><label class="fl" for="pxTipo">Tipo de chave</label><select id="pxTipo" class="lin"><option value="cel">Celular</option><option value="cpf">CPF ou CNPJ</option><option value="email">E-mail</option><option value="aleat">Aleatória</option></select></div><div><label class="fl" for="pxChave">Chave</label><input id="pxChave" class="lin" placeholder="(11) 91234-5678"></div></div>
+      <div class="row2"><div><label class="fl" for="pxNome">Nome de quem recebe</label><input id="pxNome" class="lin" maxlength="25" placeholder="Nome do titular"></div><div><label class="fl" for="pxCid">Cidade</label><input id="pxCid" class="lin" maxlength="15" placeholder="Cotia"></div></div>
+      <div class="pixprev" id="pxPrev"></div>
+      <p class="note"><b>Antes da feira:</b> faça um Pix de teste de R$ 0,01 lendo o QR com o app do banco e confira se o nome que aparece é o do titular.</p>
+      <button class="btn" type="submit">Salvar Pix para todos</button>
+    </form>
+  </div>
+</section>
+</main>
+<footer style="max-width:1240px;margin:0 auto;padding:4px max(4vw,16px) 34px;color:var(--mut);font-size:13px">Etec de Cotia · Rua Topázio, 555 · Jd. Nomura · Cotia/SP</footer>
+
+<style>
+.ov{position:fixed;inset:0;z-index:20;background:rgba(15,10,10,.62);display:grid;place-items:center;padding:16px;overflow-y:auto}
+.tk{position:relative;width:min(420px,100%);display:grid;grid-template-columns:74px minmax(0,1fr);background:var(--pap);color:#1c1c1c;box-shadow:0 20px 40px -10px rgba(0,0,0,.6);animation:up .3s cubic-bezier(.2,1.3,.4,1)}
+.can{background:var(--bor);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-right:3px dotted var(--pap);padding:10px 4px}
+.can small{font-size:11px;font-weight:800;opacity:.85;letter-spacing:.5px}.can b{font-family:var(--mk);font-weight:400;font-size:34px;line-height:1}
+.tkb{padding:20px 18px 18px;display:grid;gap:7px;position:relative}
+.tkb h3{font-weight:900;text-transform:uppercase;font-size:20px;color:var(--bor);padding-right:92px}
+.tkb .sm{font-size:13px;color:#555;margin-top:-4px;padding-right:92px}
+.tkb .ln2{display:flex;justify-content:space-between;gap:10px}
+.tkb .quem{padding-right:84px;display:grid;gap:4px;justify-items:start}
+.tkb hr{border:0;border-top:1.5px dashed #999;width:100%;margin:4px 0}
+.cli{font-family:var(--mk);font-size:22px;color:var(--azul);line-height:1.1}
+.metaok{background:var(--post);padding:6px 10px;font-weight:800;text-align:center;transform:rotate(-1deg)}
+.stamp{position:absolute;right:12px;top:10px;width:92px;height:92px;border-radius:50%;border:3px solid var(--bor);outline:1.5px solid var(--bor);outline-offset:-9px;color:var(--bor);display:grid;place-items:center;text-align:center;transform:rotate(-16deg);animation:st .4s .12s both cubic-bezier(.3,1.6,.5,1);background:rgba(255,253,245,.7);opacity:.9}
+.stamp b{display:block;font-weight:900;font-size:25px;line-height:1;letter-spacing:1px}.stamp small{display:block;font-size:9.5px;font-weight:800;line-height:1.25}
+@keyframes up{from{transform:translateY(24px) rotate(-2deg);opacity:0}}
+@keyframes st{from{transform:rotate(-16deg) scale(2.3);opacity:0}}
+.qrbig{width:min(420px,100%);background:#fff;color:#1c1c1c;padding:22px;text-align:center;display:grid;gap:10px;border-top:10px solid var(--bor);animation:up .3s}
+.qrbig .qr svg{width:100%;height:auto;display:block}
+.qrbig b{font-family:var(--mk);font-weight:400;font-size:40px;color:var(--bor);line-height:1}
+.dlg{width:min(460px,100%);padding:26px 22px 22px 62px;display:grid;gap:14px;animation:up .3s}
+.dlg h2{font-family:var(--mk);font-weight:400;font-size:30px;color:var(--bor);line-height:1.1}
+.dlg p{margin:0}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%) rotate(-.6deg);z-index:30;background:var(--post);color:#3a2a00;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;max-width:calc(100% - 24px);font-weight:600;box-shadow:0 10px 20px -8px rgba(0,0,0,.6)}
+.toast button{min-height:40px;border:2px solid #3a2a00;border-radius:3px;background:transparent;color:#3a2a00;font-weight:800;padding:0 12px;white-space:nowrap}
+@media(min-width:921px){.toast{bottom:24px}}
+</style>
+<div id="ov" class="ov" hidden><div class="tk" role="dialog" aria-modal="true" aria-labelledby="tkT"><div class="can"><small>VENDA Nº</small><b id="tkN">1</b></div><div class="tkb"><span class="stamp" aria-hidden="true"><span><small>ETEC COTIA</small><b>PAGO</b><small>TCC</small></span></span><h3 id="tkT">Comprovante</h3><div class="sm" id="tkS"></div><div id="tkB"></div><button id="tkOk" class="big" type="button" style="margin-top:6px">Próxima venda</button></div></div></div>
+<div id="qrOv" class="ov" hidden><div class="qrbig" role="dialog" aria-modal="true" aria-label="QR Code Pix"><span class="fl" style="margin:0">Pague com Pix</span><b id="qrVal">R$ 0,00</b><div class="qr" id="qrBig"></div><p class="note" id="qrNome"></p><button class="big" type="button" id="qrOk">Fechar</button></div></div>
+<div id="dlg" class="ov" hidden><div class="dlg paper" role="dialog" aria-modal="true" aria-labelledby="dlgT"><h2 id="dlgT"></h2><div id="dlgB"></div><div class="btns" id="dlgA"></div></div></div>
+<div id="toast" class="toast" hidden><span id="tMsg"></span><button id="tAct" type="button" hidden>Desfazer</button></div>
+
+<script src="config.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
