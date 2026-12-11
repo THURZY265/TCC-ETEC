@@ -1,7 +1,7 @@
 /* Guarda os arquivos do caixa no aparelho para abrir mesmo sem internet.
    Com internet, sempre busca a versão mais nova do site (assim as atualizações chegam sozinhas).
    Ao publicar uma versão nova, troque o número da VERSAO. */
-const VERSAO = 'caixa-tcc-aovivo-v2';
+const VERSAO = 'caixa-tcc-aovivo-v3';
 const ARQUIVOS = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest', 'vendor/qrcode.js', 'vendor/xlsx.full.min.js',
   'fonts/archivo-latin-400-normal.woff2', 'fonts/archivo-latin-600-normal.woff2', 'fonts/archivo-latin-800-normal.woff2',
   'fonts/archivo-latin-900-normal.woff2', 'fonts/permanent-marker-latin-400-normal.woff2',

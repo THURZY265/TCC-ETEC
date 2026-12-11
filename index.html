@@ -231,6 +231,20 @@ main{max-width:1240px;margin:auto;padding:24px max(4vw,16px) 40px}
 .combo{border:2px dashed var(--bor);padding:12px;background:rgba(255,255,255,.7)}
 .ci{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed #bbb}
 .ci:last-child{border-bottom:0}.ci span{font-weight:700}.ci small{display:block;color:#666;font-weight:500}
+.et{border-bottom:1px dashed #bbb;padding:8px 0 10px}.et:last-of-type{border-bottom:0}
+.eth{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.etn{font-weight:900;color:var(--bor)}.eth .lin{min-height:38px;font-size:19px}
+.etop{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.etop button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px 0 6px;border:2px solid #2b2b2b;border-radius:999px;background:#fff;color:#1c1c1c;font-weight:700;font-size:14px}
+.etop button img{width:28px;height:28px;border-radius:50%;object-fit:cover}
+.etop button.sel{background:var(--bor);border-color:var(--bor);color:#fff}
+#etAdd{margin-top:8px}
+.tag .foto.mont{display:flex;align-items:center;gap:4px;padding:6px}
+.foto.mont .mt{flex:1;align-self:stretch;display:grid;overflow:hidden;background:#eee}
+.foto.mont .mt img,.foto.mont .mt .semfoto{width:100%;height:100%;object-fit:cover}
+.foto.mont .mt.multi{grid-template-columns:1fr 1fr;gap:2px}
+.foto.mont i{font-style:normal;font-weight:900;color:var(--bor);font-size:18px}
+.semfoto{display:grid;place-items:center;background:#f1ece2;color:var(--bor);font-family:var(--mk);font-size:22px}
 .tag .cmb{font-size:12px;font-weight:800;color:#fff;background:var(--gf);padding:1px 7px;border-radius:2px;transform:rotate(-2deg)}
 .tag .stq.pouco{color:var(--bor)}
 .prow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px dashed #9a9a9a}
@@ -256,7 +270,7 @@ main{max-width:1240px;margin:auto;padding:24px max(4vw,16px) 40px}
       <div><label class="fl" for="pnome">Nome do produto</label><input id="pnome" class="lin" required placeholder="ex.: brigadeiro de colher"></div>
       <div class="row2"><div><label class="fl" for="ppreco">Preço (R$)</label><input id="ppreco" class="lin" inputmode="decimal" required placeholder="5,00"></div><div><label class="fl" for="pest">Estoque</label><input id="pest" class="lin" inputmode="numeric" placeholder="opcional"></div></div>
       <div><span class="fl">Tipo</span><div class="seg2" id="ptipo"><button type="button" data-tp="simples" class="sel">Produto</button><button type="button" data-tp="combo">Combo</button></div></div>
-      <div id="comboBox" class="combo" hidden><span class="fl">Do que o combo é feito</span><p class="note" style="margin:0 0 8px">Cada combo vendido tira essa quantidade do estoque de cada item.</p><div id="comboItens"></div></div>
+      <div id="comboBox" class="combo" hidden><span class="fl">Etapas do combo</span><p class="note" style="margin:0 0 8px">Em cada etapa, toque nos produtos que podem ir no combo. Com 1 produto, ele é fixo; com vários, o vendedor escolhe na hora (ex.: Lanche = cachorro-quente; Bebida = guaraná, água, coca, suco). Só o item escolhido sai do estoque.</p><div id="comboItens"></div></div>
       <div><label class="fl" for="pcat">Categoria</label><input id="pcat" class="lin" list="catlist" placeholder="doces, salgados, bebidas…"><datalist id="catlist"></datalist></div>
       <div><span class="fl">Foto (opcional)</span><div class="fotoin"><span class="prev" id="pprev">sem foto</span><span class="btn cinza filebtn">Escolher foto<input id="pfoto" type="file" accept="image/*" aria-label="Escolher foto"></span><button class="ghost" type="button" id="pfotoRm" hidden>Tirar foto</button></div></div>
       <p class="note">Com estoque preenchido, todos os caixas mostram quantos restam e marcam “esgotado” quando acabar.</p>
@@ -452,7 +466,7 @@ body.telao-on main{max-width:none;padding:18px 2vw}
   </div>
 </section>
 </main>
-<footer style="max-width:1240px;margin:0 auto;padding:4px max(4vw,16px) 34px;color:var(--mut);font-size:13px">Etec de Cotia · Rua Topázio, 555 · Jd. Nomura · Cotia/SP · <b>versão 2</b></footer>
+<footer style="max-width:1240px;margin:0 auto;padding:4px max(4vw,16px) 34px;color:var(--mut);font-size:13px">Etec de Cotia · Rua Topázio, 555 · Jd. Nomura · Cotia/SP · <b>versão 3</b></footer>
 
 <style>
 .ov{position:fixed;inset:0;z-index:20;background:rgba(15,10,10,.62);display:grid;place-items:center;padding:16px;overflow-y:auto}
@@ -477,12 +491,41 @@ body.telao-on main{max-width:none;padding:18px 2vw}
 .dlg{width:min(460px,100%);padding:26px 22px 22px 62px;display:grid;gap:14px;animation:up .3s}
 .dlg h2{font-family:var(--mk);font-weight:400;font-size:30px;color:var(--bor);line-height:1.1}
 .dlg p{margin:0}
+#cbOv{place-items:start center}
+.cbx{width:min(620px,100%);margin:3vh auto;padding:22px 20px 20px 62px;display:grid;gap:14px;animation:up .3s}
+.cbh{display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.cbh h2{font-family:var(--mk);font-weight:400;font-size:30px;color:var(--bor);line-height:1.05}
+.cmbt{font-size:12px;font-weight:900;color:#fff;background:var(--gf);padding:2px 8px;transform:rotate(-2deg);white-space:nowrap}
+.cbpassos{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
+.cbpassos button,.cbpassos span{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:2px solid #bbb;border-radius:999px;background:#fff;color:#666;font-weight:800;font-size:14px}
+.cbpassos .cur button,.cbpassos .cur span{border-color:var(--bor);color:var(--bor)}
+.cbpassos .ok button{border-color:#4a7a4a;color:#1f4d1f;background:#eef7ea}
+.cbq{font-weight:900;font-size:22px;text-transform:uppercase;letter-spacing:-.3px}
+.cbops{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}
+.cbop{display:grid;gap:6px;justify-items:center;text-align:center;padding:8px 8px 10px;border:2px solid #2b2b2b;border-radius:3px;background:#fff;color:#1c1c1c;transition:transform .12s}
+.cbop:hover{transform:rotate(-1.5deg) scale(1.03)}.cbop:active{transform:scale(.96)}
+.cbop .ph{display:block;width:100%;aspect-ratio:1;overflow:hidden;background:#eee}
+.cbop .ph img,.cbop .ph .semfoto{width:100%;height:100%;object-fit:cover;display:grid}
+.cbop b{font-family:var(--mk);font-weight:400;font-size:19px;line-height:1.1;color:var(--azul)}
+.cbop small{font-size:12px;font-weight:700;color:#666;min-height:1em}
+.cbop:disabled{opacity:.45;filter:grayscale(1);cursor:not-allowed}
+.cbmont{display:flex;align-items:center;justify-content:center;gap:8px}
+.cbmont figure{margin:0;flex:0 1 200px;min-width:0;background:#fff;padding:8px 8px 10px;box-shadow:0 6px 14px -6px rgba(0,0,0,.5);text-align:center}
+.cbmont figure:first-child{transform:rotate(-3deg)}.cbmont figure:last-child{transform:rotate(2.5deg)}
+.cbmont .ph{display:block;aspect-ratio:1;overflow:hidden;background:#eee}
+.cbmont .ph img,.cbmont .ph .semfoto{width:100%;height:100%;object-fit:cover;display:grid}
+.cbmont figcaption{font-family:var(--mk);font-size:20px;color:var(--azul);margin-top:6px;line-height:1.1}
+.cbmont i{font-style:normal;font-family:var(--mk);font-size:42px;color:var(--bor)}
+.cbpr{margin:0;text-align:center;font-size:18px}.cbpr b{font-family:var(--mk);font-weight:400;font-size:30px;color:var(--bor)}
+#cbAcoes .big{flex:1 1 100%}
+@media(max-width:600px){.cbx{padding:18px 14px 16px 52px}.cbh h2{font-size:26px}.cbmont i{font-size:30px}.cbmont figcaption{font-size:16px}.cbmont figure{padding:5px 5px 7px}.cbops{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 .toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%) rotate(-.6deg);z-index:30;background:var(--post);color:#3a2a00;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;max-width:calc(100% - 24px);font-weight:600;box-shadow:0 10px 20px -8px rgba(0,0,0,.6)}
 .toast button{min-height:40px;border:2px solid #3a2a00;border-radius:3px;background:transparent;color:#3a2a00;font-weight:800;padding:0 12px;white-space:nowrap}
 @media(min-width:921px){.toast{bottom:24px}}
 </style>
 <div id="ov" class="ov" hidden><div class="tk" role="dialog" aria-modal="true" aria-labelledby="tkT"><div class="can"><small>VENDA Nº</small><b id="tkN">1</b></div><div class="tkb"><span class="stamp" aria-hidden="true"><span><small>ETEC COTIA</small><b>PAGO</b><small>TCC</small></span></span><h3 id="tkT">Comprovante</h3><div class="sm" id="tkS"></div><div id="tkB"></div><button id="tkOk" class="big" type="button" style="margin-top:6px">Próxima venda</button></div></div></div>
 <div id="qrOv" class="ov" hidden><div class="qrbig" role="dialog" aria-modal="true" aria-label="QR Code Pix"><span class="fl" style="margin:0">Pague com Pix</span><b id="qrVal">R$ 0,00</b><div class="qr" id="qrBig"></div><p class="note" id="qrNome"></p><button class="big" type="button" id="qrOk">Fechar</button></div></div>
+<div id="cbOv" class="ov" hidden><div class="cbx paper" role="dialog" aria-modal="true" aria-labelledby="cbT"><div class="cbh"><h2 id="cbT">Combo</h2><span class="cmbt">MONTE O COMBO</span></div><ol class="cbpassos" id="cbPassos"></ol><div id="cbCorpo"></div><div class="btns" id="cbAcoes"></div></div></div>
 <div id="dlg" class="ov" hidden><div class="dlg paper" role="dialog" aria-modal="true" aria-labelledby="dlgT"><h2 id="dlgT"></h2><div id="dlgB"></div><div class="btns" id="dlgA"></div></div></div>
 <div id="toast" class="toast" hidden><span id="tMsg"></span><button id="tAct" type="button" hidden>Desfazer</button></div>
 

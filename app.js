@@ -8,10 +8,12 @@
      Código de GESTOR: também cadastra, cancela qualquer venda, ajusta Pix e meta.
    - Versão 2: combos que baixam o estoque dos itens, venda com várias
      turmas, telão, fechamento de caixa e painel de estoque.
+   - Versão 3: combo com etapas ("escolha o lanche", "escolha a bebida"),
+     com montagem das fotos e baixa só do item escolhido.
    ===================================================================== */
 'use strict';
 (() => {
-const VERSAO_APP = 2;
+const VERSAO_APP = 3;
 const CHAVE = 'tccAoVivo:v1';
 const FORA = 'De fora';
 const INTERVALO = 3000;
@@ -136,52 +138,93 @@ const vendasL = () => Object.values(L.vendas);
 const ativas = vs => vs.filter(v => !v.cancelada);
 const soma = vs => r2(vs.reduce((s, v) => s + (+v.total || 0), 0));
 const gestor = () => L.sessao && L.sessao.papel === 'gestor';
-// Combo: produto que tem "componentes" (ex.: 1 cachorro-quente + 1 refrigerante)
-const comps = p => (p && Array.isArray(p.componentes) ? p.componentes : []).filter(c => c && c.id && +c.qtd > 0);
-const isCombo = p => comps(p).length > 0;
+// Combo: produto que tem "componentes". Cada componente é uma ETAPA:
+//   formato novo: {nome:'Bebida', qtd:1, opcoes:[id_guarana, id_agua, ...]}  (o vendedor escolhe)
+//   formato antigo: {id:id_cachorro, qtd:1}                                  (item fixo)
+const isCombo = p => !!p && Array.isArray(p.componentes) && p.componentes.length > 0;
+const nomeDe = id => (L.produtos[id] || {}).nome || 'item removido';
+function etapas(p) {
+  if (!isCombo(p)) return [];
+  return p.componentes.map(c => {
+    if (c && Array.isArray(c.opcoes)) return {nome:String(c.nome || 'Item'), qtd:Math.max(1, +c.qtd || 1), opcoes:c.opcoes.filter(id => L.produtos[id] && !isCombo(L.produtos[id]))};
+    if (c && c.id) return {nome:nomeDe(c.id), qtd:Math.max(1, +c.qtd || 1), opcoes:L.produtos[c.id] ? [c.id] : []};
+    return {nome:'Item', qtd:1, opcoes:[]};
+  });
+}
+const comboQuebrado = p => etapas(p).some(e => !e.opcoes.length);
+const precisaEscolher = p => etapas(p).some(e => e.opcoes.length > 1);
+// Itens fixos de um combo sem escolha (ex.: sempre 1 cachorro-quente + 1 refrigerante)
+const fixos = p => precisaEscolher(p) || comboQuebrado(p) ? [] : etapas(p).map(e => ({id:e.opcoes[0], qtd:e.qtd}));
 // Turmas de uma venda (vendas antigas só têm o texto "turma")
 const turmasDe = v => Array.isArray(v.turmas) && v.turmas.length ? v.turmas : [v.turma || '—'];
-let cart = {}, turmasSel = [], pag = 'Pix', cat = '', editing = null, tipoProd = 'simples', compSel = {}, fotoTmp = '', filtroCx = '', limite = 60, popId = null, sold = {}, vendidosQtd = {};
+let cart = {}, turmasSel = [], pag = 'Pix', cat = '', editing = null, tipoProd = 'simples', etapasEd = [], fotoTmp = '', wz = null, filtroCx = '', limite = 60, popId = null, sold = {}, vendidosQtd = {};
 
 /* Estoque: quantas unidades de cada produto já saíram (contando as que saíram dentro de combos) */
 function calcularSaidas() {
   const saida = {}, qtd = {};
   for (const v of ativas(vendasL())) for (const x of v.itens || []) {
     const q = +x.qtd || 0; qtd[x.id] = (qtd[x.id] || 0) + q;
-    const cs = Array.isArray(x.componentes) && x.componentes.length ? x.componentes : comps(L.produtos[x.id]);
+    const cs = Array.isArray(x.componentes) && x.componentes.length ? x.componentes : fixos(L.produtos[x.id]);
     if (cs.length) for (const c of cs) saida[c.id] = (saida[c.id] || 0) + q * (+c.qtd || 0);
     else saida[x.id] = (saida[x.id] || 0) + q;
   }
   sold = saida; vendidosQtd = qtd;
 }
+// Carrinho: cada linha tem o produto, a quantidade e, no combo, os itens escolhidos
+//   cart[chave] = {pid, q, esc:[{id,qtd}] ou null}
+function chaveCart(pid, esc) { return pid + (esc && esc.length ? '|' + esc.map(c => c.id + 'x' + c.qtd).join(',') : ''); }
+function addCart(pid, esc) { const k = chaveCart(pid, esc); cart[k] = cart[k] ? {...cart[k], q:cart[k].q + 1} : {pid, q:1, esc:esc && esc.length ? esc : null}; popId = pid; }
+const qtdNoCarrinho = pid => Object.values(cart).filter(c => c.pid === pid).reduce((s, c) => s + c.q, 0);
 // Unidades de cada produto que a venda em montagem vai usar
-function usoCarrinho() {
+function usoCarrinho(extra) {
   const u = {};
-  for (const [id, q] of Object.entries(cart)) {
-    const p = L.produtos[id]; if (!p) continue;
-    if (isCombo(p)) for (const c of comps(p)) u[c.id] = (u[c.id] || 0) + q * c.qtd;
-    else u[id] = (u[id] || 0) + q;
+  const soma1 = (id, n) => { u[id] = (u[id] || 0) + n; };
+  for (const c of Object.values(cart)) {
+    if (!L.produtos[c.pid]) continue;
+    if (c.esc) c.esc.forEach(x => soma1(x.id, c.q * x.qtd)); else soma1(c.pid, c.q);
   }
+  (extra || []).forEach(x => soma1(x.id, x.qtd));
   return u;
+}
+// Cabe mais 1 desta linha (produto ou combo com escolhas) no estoque?
+function cabe(pid, esc, uso) {
+  uso = uso || usoCarrinho();
+  if (esc && esc.length) return esc.every(x => { const d = disponivel(L.produtos[x.id], uso); return d === null || d >= x.qtd; });
+  const d = disponivel(L.produtos[pid], uso); return d === null || d >= 1;
 }
 const temEstoque = p => p && p.estoque !== null && p.estoque !== undefined && p.estoque !== '';
 // Quantos ainda dá para vender (null = sem controle de estoque)
 function disponivel(p, uso) {
   uso = uso || {};
+  if (!p) return 0;
   if (isCombo(p)) {
+    if (comboQuebrado(p)) return 0;
     let m = null;
-    for (const c of comps(p)) { const cp = L.produtos[c.id]; if (!temEstoque(cp)) continue; const d = Math.floor((cp.estoque - (sold[c.id] || 0) - (uso[c.id] || 0)) / c.qtd); m = m === null ? d : Math.min(m, d); }
+    for (const e of etapas(p)) {
+      let s = 0, livre = false;
+      for (const id of e.opcoes) { const d = disponivel(L.produtos[id], uso); if (d === null) { livre = true; break; } s += Math.floor(d / e.qtd); }
+      if (!livre) m = m === null ? s : Math.min(m, s);
+    }
     return m === null ? null : Math.max(m, 0);
   }
   if (!temEstoque(p)) return null;
   return Math.max(p.estoque - (sold[p.id] || 0) - (uso[p.id] || 0), 0);
 }
-function cartItems() { return Object.entries(cart).map(([id, q]) => { const p = L.produtos[id]; return p && q > 0 ? {p, q} : null; }).filter(Boolean); }
+function cartItems() { return Object.entries(cart).map(([k, c]) => { const p = L.produtos[c.pid]; return p && c.q > 0 ? {k, p, q:c.q, esc:c.esc} : null; }).filter(Boolean); }
+const txtEsc = esc => (esc || []).map(x => (x.qtd > 1 ? x.qtd + '× ' : '') + nomeDe(x.id)).join(' + ');
+const txtItem = x => `${x.qtd}× ${x.nome}${x.escolha ? ' (' + x.escolha + ')' : ''}`;
 function cartTotal() { return r2(cartItems().reduce((s, {p, q}) => s + p.preco * q, 0)); }
 const tagUma = t => `<span class="tg${t === FORA ? ' f' : ''}">${esc(t)}</span>`;
 const tagT = v => turmasDe(v).map(tagUma).join(' ');
 function podeCancelar(v) { if (v.cancelada || !L.sessao) return false; if (gestor()) return true; return v.caixa === L.sessao.caixa && (v.pendente || Date.now() - ms(v) < 9 * 60000); }
-const descComp = p => comps(p).map(c => `${c.qtd}× ${(L.produtos[c.id] || {}).nome || 'item removido'}`).join(' + ');
+const descComp = p => etapas(p).map(e => (e.qtd > 1 ? e.qtd + '× ' : '') + (e.opcoes.length > 1 ? e.nome + ' à escolha' : e.opcoes.length ? nomeDe(e.opcoes[0]) : 'item removido')).join(' + ');
+// Foto (ou montagem de fotos) de um produto
+const fotoHtml = (id, cls) => { const p = L.produtos[id]; return imgOk(p && p.foto) ? `<img src="${p.foto}" alt=""${cls ? ' class="' + cls + '"' : ''}>` : `<span class="semfoto">${esc((nomeDe(id).trim()[0] || '?').toUpperCase())}</span>`; };
+function montagemCombo(p) {
+  const es = etapas(p).filter(e => e.opcoes.length);
+  if (!es.length || !es.some(e => e.opcoes.some(id => imgOk((L.produtos[id] || {}).foto)))) return '';
+  return '<span class="foto mont">' + es.map(e => e.opcoes.length === 1 ? `<span class="mt">${fotoHtml(e.opcoes[0])}</span>` : `<span class="mt multi">${e.opcoes.slice(0, 4).map(id => fotoHtml(id)).join('')}</span>`).join('<i>+</i>') + '</span>';
+}
 
 /* ---------- Pix (QR Code estático com valor, padrão do Banco Central) ---------- */
 const asc = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
@@ -290,10 +333,10 @@ function renderGrid() {
   const q = norm($('#busca').value), uso = usoCarrinho();
   const list = ativosP.filter(p => (!q || norm(p.nome).includes(q)) && (!cat || norm(p.categoria) === norm(cat))).sort((a, b) => (isCombo(b) - isCombo(a)) || byName(a, b));
   g.innerHTML = list.map((p, i) => {
-    const n = cart[p.id] || 0, d = disponivel(p, uso), esgot = d !== null && d <= 0 && !n, total0 = disponivel(p);
+    const n = qtdNoCarrinho(p.id), d = disponivel(p, uso), esgot = d !== null && d <= 0 && !n, total0 = disponivel(p);
     const pouco = d !== null && d > 0 && d <= 5;
     return `<button type="button" class="tag${n ? ' on' : ''}${popId === p.id ? ' pop' : ''}" data-id="${esc(p.id)}" style="--tb:${TAGBG[hash(p.id) % TAGBG.length]};--r:${ROT[i % ROT.length]}deg" ${esgot ? 'disabled' : ''} aria-label="${esc(p.nome)}, ${brl(p.preco)}">`
-      + (imgOk(p.foto) ? `<span class="foto"><img src="${p.foto}" alt=""></span>` : '')
+      + (imgOk(p.foto) ? `<span class="foto"><img src="${p.foto}" alt=""></span>` : isCombo(p) ? montagemCombo(p) : '')
       + (isCombo(p) ? '<span class="cmb">COMBO</span>' : '')
       + `<span class="nm">${esc(p.nome)}</span>`
       + (isCombo(p) ? `<span class="stq">${esc(descComp(p))}</span>` : '')
@@ -315,10 +358,10 @@ function renderTurmasChips() {
 }
 
 function renderCart() {
-  for (const id in cart) if (!L.produtos[id]) delete cart[id];
+  for (const k in cart) if (!L.produtos[cart[k].pid]) delete cart[k];
   const it = cartItems(), tot = cartTotal();
   $('#fdata').textContent = `nº ${L.contador + 1} · ${L.sessao ? L.sessao.caixa : ''} · ${new Date().toLocaleDateString('pt-BR', {weekday:'short', day:'2-digit', month:'2-digit'})}`;
-  $('#itens').innerHTML = it.length ? it.map(({p, q}) => `<div class="li"><span class="ln">${esc(p.nome)}<small>${brl(p.preco)} cada${isCombo(p) ? ' · ' + esc(descComp(p)) : ''}</small></span><span class="qc"><button type="button" data-m="${esc(p.id)}" aria-label="Tirar um ${esc(p.nome)}">−</button><b>${q}</b><button type="button" data-a="${esc(p.id)}" aria-label="Mais um ${esc(p.nome)}">+</button></span><span class="sub">${brl(p.preco * q)}</span></div>`).join('') : '<p class="emptyc">toque nas etiquetas do mural…</p>';
+  $('#itens').innerHTML = it.length ? it.map(({k, p, q, esc:e}) => `<div class="li"><span class="ln">${esc(p.nome)}<small>${e ? '<b>' + esc(txtEsc(e)) + '</b> · ' : ''}${brl(p.preco)} cada</small></span><span class="qc"><button type="button" data-m="${esc(k)}" aria-label="Tirar um ${esc(p.nome)}">−</button><b>${q}</b><button type="button" data-a="${esc(k)}" aria-label="Mais um ${esc(p.nome)}">+</button></span><span class="sub">${brl(p.preco * q)}</span></div>`).join('') : '<p class="emptyc">toque nas etiquetas do mural…</p>';
   $('#total').textContent = brl(tot);
   renderTurmasChips();
   $$('#pag button').forEach(b => b.classList.toggle('sel', b.dataset.p === pag));
@@ -349,7 +392,11 @@ function renderComboEditor() {
   if (tipoProd === 'combo') est.value = '';
   if (tipoProd !== 'combo') return;
   const simples = produtos().filter(p => !isCombo(p) && p.id !== editing).sort(byName);
-  $('#comboItens').innerHTML = simples.length ? simples.map(p => { const q = compSel[p.id] || 0; return `<div class="ci"><span>${esc(p.nome)}<small>${temEstoque(p) ? 'estoque: ' + Math.max(p.estoque - (sold[p.id] || 0), 0) : 'sem controle de estoque'}</small></span><span class="qc"><button type="button" data-cm="${esc(p.id)}" aria-label="Menos ${esc(p.nome)} no combo">−</button><b>${q}</b><button type="button" data-cp="${esc(p.id)}" aria-label="Mais ${esc(p.nome)} no combo">+</button></span></div>`; }).join('') : '<p class="note">Cadastre primeiro os produtos que vão no combo (ex.: cachorro-quente e refrigerante).</p>';
+  if (!simples.length) { $('#comboItens').innerHTML = '<p class="note">Cadastre primeiro os produtos que vão no combo (ex.: cachorro-quente e as bebidas).</p>'; return; }
+  $('#comboItens').innerHTML = etapasEd.map((e, i) => `<div class="et"><div class="eth"><span class="etn">${i + 1}.</span><input class="lin" data-en="${i}" value="${esc(e.nome)}" maxlength="20" aria-label="Nome da etapa ${i + 1}" placeholder="ex.: Bebida"><span class="qc" title="Quantidade nesta etapa"><button type="button" data-eq="${i}" data-d="-1" aria-label="Menos">−</button><b>${e.qtd}</b><button type="button" data-eq="${i}" data-d="1" aria-label="Mais">+</button></span>${etapasEd.length > 1 ? `<button type="button" class="ghost" data-er="${i}" aria-label="Remover etapa">×</button>` : ''}</div>
+      <div class="etop">${simples.map(p => `<button type="button" data-eo="${i}" data-id="${esc(p.id)}" class="${e.opcoes.includes(p.id) ? 'sel' : ''}" aria-pressed="${e.opcoes.includes(p.id)}">${imgOk(p.foto) ? `<img src="${p.foto}" alt="">` : ''}${esc(p.nome)}</button>`).join('')}</div>
+      <p class="note">${e.opcoes.length === 0 ? 'Toque nos produtos que podem ir nesta etapa.' : e.opcoes.length === 1 ? 'Item fixo: vai sempre ' + esc(nomeDe(e.opcoes[0])) + '.' : 'O vendedor vai escolher 1 entre ' + e.opcoes.length + ' opções.'}</p></div>`).join('')
+    + '<button type="button" class="ghost" id="etAdd">+ Adicionar etapa</button>';
 }
 
 function renderCadastros() {
@@ -430,7 +477,7 @@ function renderRelatorio() {
   sel.innerHTML = '<option value="">Todas as turmas</option>' + opts.map(o => `<option${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('');
   const q = norm($('#fq').value), ft = sel.value;
   const l = [...todas].sort((a, b) => ms(b) - ms(a)).filter(v => (!ft || turmasDe(v).includes(ft)) && (!q || norm(v.cliente + ' ' + (v.obs || '') + ' ' + (v.caixa || '') + ' ' + (v.itens || []).map(x => x.nome).join(' ')).includes(q)));
-  $('#tb').innerHTML = l.length ? l.slice(0, limite).map(v => `<tr class="${v.cancelada ? 'canc' : ''}"><td class="h" data-l="Nº">${esc(v.num || '')}<small class="cx">${esc(v.caixa || '')}</small></td><td class="h" data-l="Hora">${fH(ms(v))}${v.pendente ? '<small class="cx" style="color:#b07a00">enviando…</small>' : ''}</td><td class="cl" data-l="Comprador"><b>${esc(v.cliente)}</b>${v.obs ? `<small>${esc(v.obs)}</small>` : ''}</td><td data-l="Turma">${tagT(v)}</td><td data-l="Itens">${(v.itens || []).map(x => esc(x.qtd) + '× ' + esc(x.nome)).join(', ')}</td><td data-l="Pagamento">${esc(v.pagamento)}</td><td class="n" data-l="Total">${brl(v.total)}</td><td>${v.cancelada ? '<small>cancelada</small>' : podeCancelar(v) ? `<button type="button" class="ghost" data-dv="${esc(v.id)}">Cancelar</button>` : ''}</td></tr>`).join('') : `<tr><td colspan="8" class="h">${todas.length ? 'Nenhuma venda com esse filtro.' : 'Nenhuma venda registrada ainda.'}</td></tr>`;
+  $('#tb').innerHTML = l.length ? l.slice(0, limite).map(v => `<tr class="${v.cancelada ? 'canc' : ''}"><td class="h" data-l="Nº">${esc(v.num || '')}<small class="cx">${esc(v.caixa || '')}</small></td><td class="h" data-l="Hora">${fH(ms(v))}${v.pendente ? '<small class="cx" style="color:#b07a00">enviando…</small>' : ''}</td><td class="cl" data-l="Comprador"><b>${esc(v.cliente)}</b>${v.obs ? `<small>${esc(v.obs)}</small>` : ''}</td><td data-l="Turma">${tagT(v)}</td><td data-l="Itens">${(v.itens || []).map(x => esc(txtItem(x))).join(', ')}</td><td data-l="Pagamento">${esc(v.pagamento)}</td><td class="n" data-l="Total">${brl(v.total)}</td><td>${v.cancelada ? '<small>cancelada</small>' : podeCancelar(v) ? `<button type="button" class="ghost" data-dv="${esc(v.id)}">Cancelar</button>` : ''}</td></tr>`).join('') : `<tr><td colspan="8" class="h">${todas.length ? 'Nenhuma venda com esse filtro.' : 'Nenhuma venda registrada ainda.'}</td></tr>`;
   $('#maisBox').hidden = l.length <= limite;
 }
 
@@ -453,7 +500,7 @@ function renderTelao() {
   const pr = porProduto(vs).slice(0, 6);
   $('#tlProd').innerHTML = pr.length ? pr.map(([k, x], i) => row(i, k, x.q + ' un.')).join('') : '<p style="opacity:.7">—</p>';
   const ult = [...vs].sort((a, b) => ms(b) - ms(a)).slice(0, 6);
-  $('#tlUlt').innerHTML = ult.length ? ult.map(v => `<div class="tl-ult" data-k="${esc(v.id)}"><b>${esc(String(v.cliente).trim().split(/\s+/)[0])}</b> <small>· ${esc(turmasDe(v).join(' + '))} · ${fH(ms(v))}</small><br>${(v.itens || []).map(x => esc(x.qtd) + '× ' + esc(x.nome)).join(', ')}</div>`).join('') : '<p style="opacity:.7">—</p>';
+  $('#tlUlt').innerHTML = ult.length ? ult.map(v => `<div class="tl-ult" data-k="${esc(v.id)}"><b>${esc(String(v.cliente).trim().split(/\s+/)[0])}</b> <small>· ${esc(turmasDe(v).join(' + '))} · ${fH(ms(v))}</small><br>${(v.itens || []).map(x => esc(txtItem(x))).join(', ')}</div>`).join('') : '<p style="opacity:.7">—</p>';
 }
 setInterval(() => { if (!$('#v-telao').hidden) $('#tlHora').textContent = fH(Date.now()); }, 1000);
 $('#tlFull').addEventListener('click', () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} });
@@ -525,13 +572,14 @@ $('#grid').addEventListener('click', e => {
   const p = L.produtos[b.dataset.id]; if (!p) return;
   const d = disponivel(p, usoCarrinho());
   if (d !== null && d <= 0) { toast(isCombo(p) ? 'Acabou um dos itens deste combo.' : 'Acabou o estoque de ' + p.nome + '.'); return; }
-  cart[p.id] = (cart[p.id] || 0) + 1; popId = p.id; renderGrid(); renderCart();
+  if (isCombo(p) && precisaEscolher(p)) { abrirCombo(p); return; }
+  addCart(p.id, isCombo(p) ? fixos(p) : null); renderGrid(); renderCart();
 });
 $('#cats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cat = b.dataset.c; renderGrid(); } });
 $('#itens').addEventListener('click', e => {
   const a = e.target.closest('[data-a]'), m = e.target.closest('[data-m]');
-  if (a) { const p = L.produtos[a.dataset.a], d = p && disponivel(p, usoCarrinho()); if (d !== null && d <= 0) { toast('Não há mais em estoque.'); return; } cart[a.dataset.a]++; }
-  if (m) { cart[m.dataset.m]--; if (cart[m.dataset.m] <= 0) delete cart[m.dataset.m]; }
+  if (a) { const c = cart[a.dataset.a]; if (!c) return; if (!cabe(c.pid, c.esc)) { toast('Não há mais em estoque.'); return; } c.q++; }
+  if (m) { const c = cart[m.dataset.m]; if (!c) return; c.q--; if (c.q <= 0) delete cart[m.dataset.m]; }
   renderGrid(); renderCart();
 });
 $('#turmas').addEventListener('click', e => {
@@ -560,7 +608,7 @@ $('#limpar').addEventListener('click', () => { limpa(); render(); });
 $('#mbar').addEventListener('click', () => $('#rec').scrollIntoView({behavior:'smooth'}));
 $('#fin').addEventListener('click', finalizar);
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { $('#qrOv').hidden = true; if (!$('#ov').hidden) fecha(); else $('#dlg').hidden = true; }
+  if (e.key === 'Escape') { $('#qrOv').hidden = true; if (!$('#cbOv').hidden) { $('#cbOv').hidden = true; wz = null; } else if (!$('#ov').hidden) fecha(); else $('#dlg').hidden = true; }
   if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !$('#v-vender').hidden) { e.preventDefault(); $('#busca').focus(); }
 });
 
@@ -572,14 +620,14 @@ function finalizar() {
   const rc = num($('#recebido').value), ts = [...turmasSel];
   L.contador++;
   const v = {id:uid('v'), num:L.contador, caixa:L.sessao.caixa, cliente:cli.slice(0, 120), turma:ts.join(' + '), turmas:ts, obs:$('#obs').value.trim().slice(0, 140), pagamento:pag,
-    itens:it.map(({p, q}) => ({id:p.id, nome:p.nome, preco:p.preco, qtd:q, ...(isCombo(p) ? {componentes:comps(p).map(c => ({id:c.id, qtd:c.qtd}))} : {})})), total:tot,
+    itens:it.map(({p, q, esc:e}) => ({id:p.id, nome:p.nome, preco:p.preco, qtd:q, ...(e ? {componentes:e.map(c => ({id:c.id, qtd:c.qtd})), escolha:txtEsc(e)} : {})})), total:tot,
     recebido:pag === 'Dinheiro' && isFinite(rc) ? rc : null, em:new Date().toISOString(), cancelada:false};
   L.vendas[v.id] = {...v, pendente:true}; L.fila.push({tipo:'venda', venda:v}); salvar(); plim(); ultima = v.id;
   const bateu = meta && antes < meta && antes + tot >= meta;
   $('#tkN').textContent = v.num;
   $('#tkS').textContent = `${fD(Date.now())} às ${fH(Date.now())} · ${v.caixa}`;
   $('#tkB').innerHTML = `<hr><div class="quem"><span class="cli">${esc(v.cliente)}</span><span>${tagT(v)}</span></div>${v.obs ? `<div style="font-size:14px;color:#555">${esc(v.obs)}</div>` : ''}<hr>`
-    + v.itens.map(x => `<div class="ln2"><span>${x.qtd}× ${esc(x.nome)}</span><span>${brl(x.qtd * x.preco)}</span></div>`).join('')
+    + v.itens.map(x => `<div class="ln2"><span>${esc(txtItem(x))}</span><span>${brl(x.qtd * x.preco)}</span></div>`).join('')
     + `<hr><div class="ln2"><b>Total · ${esc(pag)}</b><b>${brl(tot)}</b></div>`
     + (v.recebido !== null && v.recebido >= tot ? `<div class="ln2" style="color:#555"><span>Recebido ${brl(v.recebido)} · troco</span><b>${brl(v.recebido - tot)}</b></div>` : '')
     + (bateu ? '<div class="metaok">Meta da feira batida!</div>' : '');
@@ -602,6 +650,46 @@ function fecha() {
 $('#tkOk').addEventListener('click', fecha);
 $('#ov').addEventListener('click', e => { if (e.target.id === 'ov') fecha(); });
 
+/* ---------- janela "monte o combo": escolha o lanche, escolha a bebida ---------- */
+function abrirCombo(p) {
+  wz = {pid:p.id, esc:etapas(p).map(e => e.opcoes.length === 1 ? e.opcoes[0] : null), passo:0};
+  wz.passo = wz.esc.findIndex(x => x === null); if (wz.passo < 0) wz.passo = wz.esc.length;
+  renderCombo(); $('#cbOv').hidden = false;
+}
+function renderCombo() {
+  const p = L.produtos[wz.pid]; if (!p) { $('#cbOv').hidden = true; return; }
+  const es = etapas(p), interat = es.map((e, i) => i).filter(i => es[i].opcoes.length > 1);
+  $('#cbT').textContent = p.nome;
+  $('#cbPassos').innerHTML = interat.map((i, n) => `<li class="${i === wz.passo ? 'cur' : wz.esc[i] ? 'ok' : ''}"><button type="button" data-volta="${i}" ${wz.esc[i] || i === wz.passo ? '' : 'disabled'}>${n + 1}. ${esc(es[i].nome)}${wz.esc[i] && i !== wz.passo ? ': ' + esc(nomeDe(wz.esc[i])) : ''}</button></li>`).join('') + `<li class="${wz.passo >= es.length ? 'cur' : ''}"><span>${interat.length + 1}. Confirmar</span></li>`;
+  const escolhidos = (ate) => es.map((e, i) => i < ate && wz.esc[i] ? {id:wz.esc[i], qtd:e.qtd} : null).filter(Boolean);
+  if (wz.passo < es.length) {
+    const e = es[wz.passo], uso = usoCarrinho(escolhidos(wz.passo));
+    $('#cbCorpo').innerHTML = `<h3 class="cbq">Qual ${esc(e.nome.toLowerCase())}?</h3><div class="cbops">` + e.opcoes.map(id => {
+      const d = disponivel(L.produtos[id], uso), ok = d === null || d >= e.qtd;
+      return `<button type="button" class="cbop" data-op="${esc(id)}" ${ok ? '' : 'disabled'}><span class="ph">${fotoHtml(id)}</span><b>${e.qtd > 1 ? e.qtd + '× ' : ''}${esc(nomeDe(id))}</b><small>${!ok ? 'esgotado' : d === null ? '' : d <= 5 ? 'últimas ' + d : 'restam ' + d}</small></button>`;
+    }).join('') + '</div>';
+    $('#cbAcoes').innerHTML = '<button type="button" class="ghost" data-cbx>Cancelar</button>';
+  } else {
+    const fin = escolhidos(es.length);
+    $('#cbCorpo').innerHTML = `<div class="cbmont">${fin.map(x => `<figure><span class="ph">${fotoHtml(x.id)}</span><figcaption>${x.qtd > 1 ? x.qtd + '× ' : ''}${esc(nomeDe(x.id))}</figcaption></figure>`).join('<i>+</i>')}</div><p class="cbpr">${esc(p.nome)} · <b>${brl(p.preco)}</b></p>`;
+    $('#cbAcoes').innerHTML = '<button type="button" class="big" id="cbAdd">Adicionar à venda</button>' + (interat.length ? '<button type="button" class="ghost" data-volta="' + interat[0] + '">Trocar escolhas</button>' : '') + '<button type="button" class="ghost" data-cbx>Cancelar</button>';
+    setTimeout(() => $('#cbAdd') && $('#cbAdd').focus(), 30);
+  }
+}
+$('#cbOv').addEventListener('click', e => {
+  if (e.target.id === 'cbOv' || e.target.closest('[data-cbx]')) { $('#cbOv').hidden = true; wz = null; return; }
+  const op = e.target.closest('[data-op]'), vt = e.target.closest('[data-volta]');
+  const p = L.produtos[wz.pid], es = etapas(p);
+  if (op) { wz.esc[wz.passo] = op.dataset.op; let n = wz.passo + 1; while (n < es.length && es[n].opcoes.length === 1) n++; wz.passo = n; renderCombo(); return; }
+  if (vt) { wz.passo = +vt.dataset.volta; renderCombo(); return; }
+  if (e.target.closest('#cbAdd')) {
+    const esc_ = es.map((et, i) => ({id:wz.esc[i], qtd:et.qtd}));
+    if (!cabe(p.id, esc_)) { toast('Acabou um dos itens escolhidos.'); return; }
+    addCart(p.id, esc_); $('#cbOv').hidden = true; wz = null; renderGrid(); renderCart();
+    toast('Combo adicionado: ' + txtEsc(esc_) + '.');
+  }
+});
+
 /* ---------- cadastros (gestor, precisa de internet) ---------- */
 async function acaoGestor(fn, args, okMsg) {
   try { const r = await api(fn, {p_codigo:L.sessao.codigo, ...args}); await ciclo(); if (okMsg) toast(okMsg); return r || true; }
@@ -623,14 +711,23 @@ function lerFoto(file) {
 function mostraFoto() { $('#pprev').innerHTML = imgOk(fotoTmp) ? `<img src="${fotoTmp}" alt="Foto do produto">` : 'sem foto'; $('#pfotoRm').hidden = !imgOk(fotoTmp); }
 $('#pfoto').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { fotoTmp = await lerFoto(f); mostraFoto(); } catch (er) { toast('Não consegui abrir essa imagem.'); } });
 $('#pfotoRm').addEventListener('click', () => { fotoTmp = ''; mostraFoto(); });
-$('#ptipo').addEventListener('click', e => { const b = e.target.closest('[data-tp]'); if (b) { tipoProd = b.dataset.tp; renderComboEditor(); } });
-$('#comboItens').addEventListener('click', e => {
-  const p = e.target.closest('[data-cp]'), m = e.target.closest('[data-cm]');
-  if (p) compSel[p.dataset.cp] = Math.min((compSel[p.dataset.cp] || 0) + 1, 20);
-  if (m) { compSel[m.dataset.cm] = Math.max((compSel[m.dataset.cm] || 0) - 1, 0); if (!compSel[m.dataset.cm]) delete compSel[m.dataset.cm]; }
+$('#ptipo').addEventListener('click', e => {
+  const b = e.target.closest('[data-tp]'); if (!b) return;
+  tipoProd = b.dataset.tp;
+  if (tipoProd === 'combo' && !etapasEd.length) etapasEd = [{nome:'Lanche', qtd:1, opcoes:[]}, {nome:'Bebida', qtd:1, opcoes:[]}];
   renderComboEditor();
 });
-function resetForm() { editing = null; fotoTmp = ''; tipoProd = 'simples'; compSel = {}; ['#pnome', '#ppreco', '#pest', '#pcat'].forEach(s => $(s).value = ''); mostraFoto(); $('#ptit').textContent = 'Cadastrar produto'; $('#psave').textContent = 'Cadastrar'; $('#pcancel').hidden = true; renderComboEditor(); }
+$('#comboItens').addEventListener('input', e => { const i = e.target.dataset.en; if (i !== undefined && etapasEd[i]) etapasEd[i].nome = e.target.value; });
+$('#comboItens').addEventListener('click', e => {
+  const o = e.target.closest('[data-eo]'), q = e.target.closest('[data-eq]'), r = e.target.closest('[data-er]');
+  if (o) { const et = etapasEd[o.dataset.eo], id = o.dataset.id; et.opcoes = et.opcoes.includes(id) ? et.opcoes.filter(x => x !== id) : [...et.opcoes, id]; }
+  else if (q) { const et = etapasEd[q.dataset.eq]; et.qtd = Math.min(Math.max(et.qtd + +q.dataset.d, 1), 10); }
+  else if (r) etapasEd.splice(+r.dataset.er, 1);
+  else if (e.target.closest('#etAdd')) etapasEd.push({nome:'', qtd:1, opcoes:[]});
+  else return;
+  renderComboEditor();
+});
+function resetForm() { editing = null; fotoTmp = ''; tipoProd = 'simples'; etapasEd = []; ['#pnome', '#ppreco', '#pest', '#pcat'].forEach(s => $(s).value = ''); mostraFoto(); $('#ptit').textContent = 'Cadastrar produto'; $('#psave').textContent = 'Cadastrar'; $('#pcancel').hidden = true; renderComboEditor(); }
 $('#pcancel').addEventListener('click', resetForm);
 $('#pform').addEventListener('submit', async e => {
   e.preventDefault();
@@ -638,8 +735,13 @@ $('#pform').addEventListener('submit', async e => {
   if (!nome) { toast('Escreva o nome do produto.'); return; }
   if (!isFinite(preco) || preco < 0) { toast('Preço inválido. Use algo como 5,00.'); return; }
   if (tipoProd !== 'combo' && es !== '' && !(est >= 0)) { toast('Estoque precisa ser um número inteiro.'); return; }
-  const componentes = tipoProd === 'combo' ? Object.entries(compSel).filter(([id, q]) => q > 0 && L.produtos[id]).map(([id, q]) => ({id, qtd:q})) : [];
-  if (tipoProd === 'combo' && !componentes.length) { toast('Escolha pelo menos um item do combo (use o +).'); return; }
+  let componentes = [];
+  if (tipoProd === 'combo') {
+    componentes = etapasEd.map(e => ({nome:String(e.nome || '').trim().slice(0, 20), qtd:e.qtd, opcoes:e.opcoes.filter(id => L.produtos[id])})).filter(e => e.opcoes.length);
+    if (!componentes.length) { toast('Toque nos produtos que vão no combo, em cada etapa.'); return; }
+    if (componentes.length < etapasEd.length) { toast('Tem etapa sem produto. Escolha os produtos ou remova a etapa (×).'); return; }
+    componentes.forEach((e, i) => { if (!e.nome) e.nome = e.opcoes.length === 1 ? nomeDe(e.opcoes[0]) : 'Etapa ' + (i + 1); });
+  }
   const old = editing && L.produtos[editing];
   const dados = {id:old ? old.id : uid('p'), nome:nome.slice(0, 60), preco, estoque:est, categoria:$('#pcat').value.trim().slice(0, 24), foto:imgOk(fotoTmp) ? fotoTmp : '', ativo:old ? old.ativo !== false : true, componentes};
   $('#psave').disabled = true;
@@ -652,12 +754,12 @@ $('#plist').addEventListener('click', e => {
   const id = b.dataset.ed || b.dataset.tg || b.dataset.dp, p = L.produtos[id]; if (!p) return;
   if (b.dataset.ed) {
     editing = id; $('#pnome').value = p.nome; $('#ppreco').value = String(p.preco).replace('.', ','); $('#pest').value = p.estoque ?? ''; $('#pcat').value = p.categoria || '';
-    tipoProd = isCombo(p) ? 'combo' : 'simples'; compSel = {}; comps(p).forEach(c => compSel[c.id] = +c.qtd);
+    tipoProd = isCombo(p) ? 'combo' : 'simples'; etapasEd = etapas(p).map(e => ({nome:e.nome, qtd:e.qtd, opcoes:[...e.opcoes]}));
     fotoTmp = p.foto || ''; mostraFoto(); $('#ptit').textContent = isCombo(p) ? 'Editar combo' : 'Editar produto'; $('#psave').textContent = 'Salvar'; $('#pcancel').hidden = false; renderComboEditor();
     $('#pform').scrollIntoView({behavior:'smooth'}); $('#pnome').focus({preventScroll:true});
   } else if (b.dataset.tg) acaoGestor('tcc_salvar_produto', {p_produto:{...p, ativo:p.ativo === false}}, p.ativo === false ? 'Produto ativado.' : 'Produto pausado: sai do mural de todos.');
   else {
-    const usado = produtos().filter(x => comps(x).some(c => c.id === id));
+    const usado = produtos().filter(x => isCombo(x) && x.componentes.some(c => c && (c.id === id || (Array.isArray(c.opcoes) && c.opcoes.includes(id)))));
     if (usado.length) { toast(`Não dá para excluir: faz parte de ${usado.map(x => x.nome).join(', ')}. Edite ou exclua o combo antes.`); return; }
     arm(b, () => acaoGestor('tcc_remover_produto', {p_id:id}, 'Produto excluído. As vendas antigas continuam no relatório.'), 'Excluir mesmo?');
   }
@@ -709,9 +811,9 @@ async function exportarExcel() {
   toast('Montando a planilha…');
   try { await carregarXLSX(); } catch (e) { toast('Não consegui carregar o gerador de Excel.'); return; }
   const X = window.XLSX, vs = ativas(todas).sort((a, b) => ms(a) - ms(b)), canc = todas.filter(v => v.cancelada);
-  const linha = v => ({'Nº':v.num || '', 'Caixa':v.caixa || '', 'Data':fD(ms(v)), 'Hora':fH(ms(v)), 'Comprador':v.cliente, 'Turma(s)':turmasDe(v).join(' + '), 'Observação':v.obs || '', 'Itens':(v.itens || []).map(x => x.qtd + 'x ' + x.nome).join(', '), 'Qtd. itens':(v.itens || []).reduce((a, x) => a + (+x.qtd || 0), 0), 'Pagamento':v.pagamento, 'Total (R$)':+v.total || 0, 'Recebido (R$)':v.recebido == null ? '' : +v.recebido});
+  const linha = v => ({'Nº':v.num || '', 'Caixa':v.caixa || '', 'Data':fD(ms(v)), 'Hora':fH(ms(v)), 'Comprador':v.cliente, 'Turma(s)':turmasDe(v).join(' + '), 'Observação':v.obs || '', 'Itens':(v.itens || []).map(txtItem).join(', '), 'Qtd. itens':(v.itens || []).reduce((a, x) => a + (+x.qtd || 0), 0), 'Pagamento':v.pagamento, 'Total (R$)':+v.total || 0, 'Recebido (R$)':v.recebido == null ? '' : +v.recebido});
   const s1 = vs.map(linha), s2 = [];
-  vs.forEach(v => (v.itens || []).forEach(x => s2.push({'Nº venda':v.num || '', 'Caixa':v.caixa || '', 'Data':fD(ms(v)), 'Hora':fH(ms(v)), 'Comprador':v.cliente, 'Turma(s)':turmasDe(v).join(' + '), 'Produto':x.nome, 'Combo de':Array.isArray(x.componentes) && x.componentes.length ? x.componentes.map(c => c.qtd + 'x ' + ((L.produtos[c.id] || {}).nome || c.id)).join(' + ') : '', 'Qtd.':+x.qtd || 0, 'Preço unit. (R$)':+x.preco || 0, 'Subtotal (R$)':(+x.qtd || 0) * (+x.preco || 0), 'Pagamento':v.pagamento})));
+  vs.forEach(v => (v.itens || []).forEach(x => s2.push({'Nº venda':v.num || '', 'Caixa':v.caixa || '', 'Data':fD(ms(v)), 'Hora':fH(ms(v)), 'Comprador':v.cliente, 'Turma(s)':turmasDe(v).join(' + '), 'Produto':x.nome, 'Combo de':x.escolha || (Array.isArray(x.componentes) && x.componentes.length ? x.componentes.map(c => c.qtd + 'x ' + nomeDe(c.id)).join(' + ') : ''), 'Qtd.':+x.qtd || 0, 'Preço unit. (R$)':+x.preco || 0, 'Subtotal (R$)':(+x.qtd || 0) * (+x.preco || 0), 'Pagamento':v.pagamento})));
   const tot = soma(vs);
   const bloco = (titulo, arr) => [[], [titulo, 'Vendas', 'Valor (R$)'], ...arr.map(([k, x]) => [k, x.c, x.v])];
   const r3 = [[(L.config.titulo || 'Feira do TCC') + ' · Etec de Cotia'], ['Gerado em', fD(Date.now()) + ' ' + fH(Date.now())], [], ['Total arrecadado', '', tot], ['Número de vendas', vs.length], ['Itens vendidos', s2.reduce((a, r) => a + r['Qtd.'], 0)], ['Vendas canceladas', canc.length],
