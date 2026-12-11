@@ -82,6 +82,8 @@ body:not(.sem-sessao) #login{display:none}
 .st.env .dot{background:#2f80ed;animation:pisca 1s infinite}.st.off .dot{background:#d9a400}.st.err .dot{background:#c0392b}
 @keyframes pisca{50%{opacity:.3}}
 .st b{color:var(--ink)}
+.sairTop{margin-left:6px;min-height:34px;padding:0 12px;border:1.5px solid currentColor;border-radius:3px;background:transparent;color:var(--mut);font-weight:800;font-size:13px}
+.sairTop:hover{color:var(--ink)}
 #login{max-width:560px;margin:34px auto 60px;padding:0 16px}
 #login .paper{padding:26px 22px 24px 62px;display:grid;gap:16px}
 #login h2{font-family:var(--mk);font-weight:400;font-size:34px;color:var(--bor);line-height:1.05}
@@ -101,7 +103,7 @@ main{max-width:1240px;margin:auto;padding:24px max(4vw,16px) 40px}
   </div>
   <div class="meta" id="metaBox" hidden><div class="ml"><span id="metaTxt">Meta da feira</span><b id="metaPct">0%</b></div><div class="mtr"><i id="metaBar"></i></div></div>
 </header>
-<nav class="fich"><a href="#vender">Caixa</a><a href="#cadastros" class="so-gestor"><span class="lg">Produtos e turmas</span><span class="sm">Cadastros</span></a><a href="#relatorio">Relatório</a><a href="#ajustes">Ajustes</a><span class="st" id="st"><span class="dot"></span><span id="stTxt">Conectando…</span></span></nav>
+<nav class="fich"><a href="#vender">Caixa</a><a href="#cadastros" class="so-gestor"><span class="lg">Produtos e turmas</span><span class="sm">Cadastros</span></a><a href="#relatorio">Relatório</a><a href="#ajustes">Ajustes</a><span class="st" id="st"><span class="dot"></span><span id="stTxt">Conectando…</span><button class="sairTop" id="bSairTop" type="button" title="Sair deste caixa">Sair</button></span></nav>
 <div class="avisos" id="avisos"></div>
 <section id="login">
   <form class="paper" id="fLogin" autocomplete="off">
@@ -199,7 +201,7 @@ main{max-width:1240px;margin:auto;padding:24px max(4vw,16px) 40px}
       <div class="folha paper">
         <div class="fh"><h2>Ficha de venda<small id="fdata"></small></h2><button id="limpar" class="ghost" type="button">Limpar</button></div>
         <div><label class="fl" for="cliente">Nome do comprador</label><input id="cliente" class="lin" autocomplete="off" autocapitalize="words" placeholder="escreva o nome"></div>
-        <div><span class="fl">Turma</span><input id="tbusca" class="lin" type="search" placeholder="filtrar turma" aria-label="Filtrar turma" hidden><div id="turmas" class="chips"></div></div>
+        <div><span class="fl">Turma <span style="font-weight:600;color:#777">· pode marcar mais de uma se comprarem juntos</span></span><input id="tbusca" class="lin" type="search" placeholder="filtrar turma" aria-label="Filtrar turma" hidden><div id="turmas" class="chips"></div></div>
         <div><span class="fl">Itens</span><div id="itens" class="itens"></div></div>
         <div><span class="fl">Pagamento</span><div class="seg" id="pag"><button type="button" data-p="Pix">Pix</button><button type="button" data-p="Dinheiro">Dinheiro</button><button type="button" data-p="Cartão">Cartão</button></div>
           <div id="pixBox" hidden></div>
@@ -223,9 +225,18 @@ main{max-width:1240px;margin:auto;padding:24px max(4vw,16px) 40px}
 .fotoin .prev img{width:100%;height:100%;object-fit:cover;display:block}
 .filebtn{position:relative;overflow:hidden}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .plist{display:grid;border-top:2px solid #2b2b2b}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg2 button{min-height:44px;border:2px solid #2b2b2b;border-radius:3px;background:#fff;color:#1c1c1c;font-weight:800}
+.seg2 button.sel{background:var(--bor);border-color:var(--bor);color:#fff}
+.combo{border:2px dashed var(--bor);padding:12px;background:rgba(255,255,255,.7)}
+.ci{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed #bbb}
+.ci:last-child{border-bottom:0}.ci span{font-weight:700}.ci small{display:block;color:#666;font-weight:500}
+.tag .cmb{font-size:12px;font-weight:800;color:#fff;background:var(--gf);padding:1px 7px;border-radius:2px;transform:rotate(-2deg)}
+.tag .stq.pouco{color:var(--bor)}
 .prow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px dashed #9a9a9a}
 .prow.off{opacity:.5}
 .prow .th{width:52px;height:52px;background:#fff;padding:3px;box-shadow:0 1px 3px rgba(0,0,0,.3);display:grid;place-items:center;font-family:var(--mk);color:var(--bor);font-size:20px}
+.prow .th.cb{background:var(--bor);color:#fff;font-family:var(--sans);font-weight:900;font-size:12px}
 .prow .th img{width:100%;height:100%;object-fit:cover;display:block}
 .pinfo b{display:block;font-family:var(--mk);font-weight:400;font-size:20px;line-height:1.15;color:var(--azul)}.pinfo small{color:#555;font-size:13px}
 .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
@@ -244,6 +255,8 @@ main{max-width:1240px;margin:auto;padding:24px max(4vw,16px) 40px}
       <h2 class="ttl" id="ptit">Cadastrar produto</h2>
       <div><label class="fl" for="pnome">Nome do produto</label><input id="pnome" class="lin" required placeholder="ex.: brigadeiro de colher"></div>
       <div class="row2"><div><label class="fl" for="ppreco">Preço (R$)</label><input id="ppreco" class="lin" inputmode="decimal" required placeholder="5,00"></div><div><label class="fl" for="pest">Estoque</label><input id="pest" class="lin" inputmode="numeric" placeholder="opcional"></div></div>
+      <div><span class="fl">Tipo</span><div class="seg2" id="ptipo"><button type="button" data-tp="simples" class="sel">Produto</button><button type="button" data-tp="combo">Combo</button></div></div>
+      <div id="comboBox" class="combo" hidden><span class="fl">Do que o combo é feito</span><p class="note" style="margin:0 0 8px">Cada combo vendido tira essa quantidade do estoque de cada item.</p><div id="comboItens"></div></div>
       <div><label class="fl" for="pcat">Categoria</label><input id="pcat" class="lin" list="catlist" placeholder="doces, salgados, bebidas…"><datalist id="catlist"></datalist></div>
       <div><span class="fl">Foto (opcional)</span><div class="fotoin"><span class="prev" id="pprev">sem foto</span><span class="btn cinza filebtn">Escolher foto<input id="pfoto" type="file" accept="image/*" aria-label="Escolher foto"></span><button class="ghost" type="button" id="pfotoRm" hidden>Tirar foto</button></div></div>
       <p class="note">Com estoque preenchido, todos os caixas mostram quantos restam e marcam “esgotado” quando acabar.</p>
@@ -296,6 +309,17 @@ main{max-width:1240px;margin:auto;padding:24px max(4vw,16px) 40px}
 .pd.p1 .md{background:#f2c94c}.pd.p2 .md{background:#d6d6d6}.pd.p3 .md{background:#d9955a}
 .pd.p1 .bl3{height:78px}.pd.p2 .bl3{height:56px;background:#6e6e6e}.pd.p3 .bl3{height:40px;background:#8f8f8f}
 .chamada{padding:20px 18px 18px 62px}
+.cols2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;margin-bottom:30px}
+.cols2 .paper{padding:18px 16px 18px 58px;display:grid;gap:10px;align-content:start}
+.cols2 h3{font-weight:900;text-transform:uppercase;font-size:18px;color:var(--bor)}
+.scroll{overflow-x:auto}
+table.fech td,table.fech th{white-space:nowrap}table.fech td{text-align:right;font-weight:600}table.fech td:first-child{text-align:left;font-family:var(--mk);font-weight:400;font-size:18px;color:var(--azul)}
+table.fech tr.soma td{border-top:2px solid #2b2b2b;font-weight:900}
+.eq{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:6px 0;border-bottom:1px dashed #bbb}
+.eq b{font-family:var(--mk);font-weight:400;font-size:18px;color:var(--azul)}.eq span{font-weight:800;white-space:nowrap}
+.eq .tr{grid-column:1/-1;height:8px;background:rgba(0,0,0,.07)}.eq .tr i{display:block;height:100%;background:#4a7a4a}
+.eq.baixo span{color:var(--bor)}.eq.baixo .tr i{background:var(--bor)}
+@media(max-width:920px){.cols2{grid-template-columns:minmax(0,1fr)}}
 .lh{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:12px}.lh .ttl{margin-right:auto}
 .lh input,.lh select{width:200px;min-height:42px;border:2px solid #2b2b2b;border-radius:3px;background:#fff;color:#1c1c1c;padding:0 10px;font-size:16px}
 table{width:100%;border-collapse:collapse}
@@ -329,6 +353,10 @@ tr.canc td{opacity:.45;text-decoration:line-through}tr.canc td:last-child{text-d
     <div class="paper"><h3>Mais vendidos</h3><div id="cP"></div></div>
     <div class="paper"><h3>Por pagamento</h3><div id="cG"></div><div id="cXwrap" hidden><h3 style="margin-top:14px">Por caixa</h3><div id="cX"></div></div></div>
   </div>
+  <div class="cols2">
+    <div class="paper"><h3>Fechamento de caixa</h3><p class="note">Para conferir a gaveta e a maquininha de cada caixa.</p><div class="scroll"><table class="fech"><thead><tr><th>Caixa</th><th>Vendas</th><th>Dinheiro</th><th>Pix</th><th>Cartão</th><th>Total</th></tr></thead><tbody id="fech"></tbody></table></div></div>
+    <div class="paper"><h3>Estoque agora</h3><div id="estq"></div></div>
+  </div>
   <div class="paper chamada">
     <div class="lh">
       <h2 class="ttl">Lista de vendas</h2>
@@ -341,6 +369,31 @@ tr.canc td{opacity:.45;text-decoration:line-through}tr.canc td:last-child{text-d
 </section>
 
 <style>
+body.telao-on .lona,body.telao-on .fich,body.telao-on .avisos,body.telao-on footer{display:none!important}
+body.telao-on main{max-width:none;padding:18px 2vw}
+#v-telao{color:#f3f0e6}
+.tl-top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:var(--bor);padding:14px 22px;border-bottom:8px solid var(--cz);margin-bottom:18px}
+.tl-top h1{font-weight:900;text-transform:uppercase;font-size:clamp(28px,4vw,52px);letter-spacing:-1px;margin-top:6px}
+.tl-bt{display:flex;gap:10px;align-items:center}.tl-bt span{font-family:var(--mk);font-size:30px}
+.tl-grid{display:grid;grid-template-columns:1.25fr 1fr 1fr;grid-template-rows:auto auto;gap:18px}
+.tl-quadro{background:#2b302d;background-image:radial-gradient(ellipse at 20% 30%,rgba(255,255,255,.07),transparent 45%);border:12px solid #8a5a32;border-radius:4px;box-shadow:inset 0 0 30px rgba(0,0,0,.5);padding:18px 22px;min-height:240px}
+.tl-quadro h2{font-family:var(--mk);font-weight:400;font-size:clamp(22px,2.2vw,32px);margin-bottom:12px;opacity:.92}
+.tl-total{grid-row:span 2;display:flex;flex-direction:column;justify-content:center;gap:8px;container-type:inline-size}
+.tl-total>span{font-size:clamp(18px,1.8vw,26px);font-weight:700;opacity:.8}
+.tl-total b{font-family:var(--mk);font-weight:400;font-size:64px;font-size:min(150px,calc(185cqi / var(--n,8)));white-space:nowrap;line-height:1;color:#ffb3b3;text-shadow:0 0 4px rgba(255,255,255,.3)}
+.tl-total small{font-size:clamp(16px,1.6vw,24px);opacity:.8}
+.tl-total b.bump{animation:bump .6s}
+.tl-meta{margin-top:14px}.tl-meta .ml{display:flex;justify-content:space-between;font-weight:700;font-size:clamp(15px,1.4vw,20px);margin-bottom:8px}.tl-meta .ml b{font-family:var(--mk);font-weight:400}
+.tl-meta .mtr{height:26px;background:rgba(255,255,255,.12)}
+.tl-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.2);font-size:clamp(16px,1.5vw,22px)}
+.tl-row .pos{font-family:var(--mk);font-size:1.4em;text-align:center}.tl-row b{font-family:var(--mk);font-weight:400}.tl-row span{white-space:nowrap;font-weight:700}
+.tl-row.n1 .pos{color:#f2c94c}.tl-row.n2 .pos{color:#d6d6d6}.tl-row.n3 .pos{color:#d9955a}
+.tl-ult{padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.2);font-size:clamp(15px,1.4vw,20px);animation:entra .5s}
+.tl-ult b{font-family:var(--mk);font-weight:400}.tl-ult small{opacity:.7}
+@keyframes entra{from{opacity:0;transform:translateX(-14px)}}
+.tl-ultbox{grid-column:2/4}
+#tlUlt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+@media(max-width:900px){.tl-grid{grid-template-columns:minmax(0,1fr)}.tl-total{grid-row:auto}.tl-ultbox{grid-column:auto}#tlUlt{grid-template-columns:minmax(0,1fr)}}
 .aj{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;align-items:start}
 .aj .wide{grid-column:1/-1}
 .btns{display:flex;gap:10px;flex-wrap:wrap}
@@ -355,6 +408,16 @@ tr.canc td{opacity:.45;text-decoration:line-through}tr.canc td:last-child{text-d
 .pixprev .qr{width:120px;height:120px;background:#fff}.pixprev .qr svg{width:100%;height:100%;display:block}
 @media(max-width:860px){.aj{grid-template-columns:minmax(0,1fr)}}
 </style>
+<section id="v-telao" class="view" hidden>
+  <div class="tl-top"><div><span class="esc">Etec de Cotia · Centro Paula Souza</span><h1 id="tlT">Feira do TCC</h1></div><div class="tl-bt"><span id="tlHora"></span><button type="button" class="ghost" id="tlFull">Tela cheia</button><a class="ghost" href="#relatorio" style="display:inline-flex;align-items:center;text-decoration:none">Sair do telão</a></div></div>
+  <div class="tl-grid">
+    <div class="tl-quadro tl-total"><span>Arrecadado até agora</span><b id="tlTot">R$ 0,00</b><small id="tlSub"></small><div class="tl-meta" id="tlMetaBox" hidden><div class="ml"><span id="tlMetaTxt"></span><b id="tlMetaPct"></b></div><div class="mtr"><i id="tlMetaBar"></i></div></div></div>
+    <div class="tl-quadro"><h2>Turmas que mais compraram</h2><div id="tlTur"></div></div>
+    <div class="tl-quadro"><h2>Mais vendidos</h2><div id="tlProd"></div></div>
+    <div class="tl-quadro tl-ultbox"><h2>Últimas vendas</h2><div id="tlUlt"></div></div>
+  </div>
+</section>
+
 <section id="v-ajustes" class="view" hidden>
   <div class="aj">
     <form class="paper" id="fAparelho" autocomplete="off">
@@ -389,7 +452,7 @@ tr.canc td{opacity:.45;text-decoration:line-through}tr.canc td:last-child{text-d
   </div>
 </section>
 </main>
-<footer style="max-width:1240px;margin:0 auto;padding:4px max(4vw,16px) 34px;color:var(--mut);font-size:13px">Etec de Cotia · Rua Topázio, 555 · Jd. Nomura · Cotia/SP</footer>
+<footer style="max-width:1240px;margin:0 auto;padding:4px max(4vw,16px) 34px;color:var(--mut);font-size:13px">Etec de Cotia · Rua Topázio, 555 · Jd. Nomura · Cotia/SP · <b>versão 2</b></footer>
 
 <style>
 .ov{position:fixed;inset:0;z-index:20;background:rgba(15,10,10,.62);display:grid;place-items:center;padding:16px;overflow-y:auto}
